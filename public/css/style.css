@@ -1,0 +1,243 @@
+/* ==========================================================
+   Trendyol KDS - Arayüz stilleri
+   ========================================================== */
+:root {
+  --turuncu: #f27a1a;
+  --turuncu-koyu: #d4620a;
+  --turuncu-acik: #fff1e6;
+  --lacivert: #141a33;
+  --lacivert-2: #1f2747;
+  --zemin: #f5f6fa;
+  --kart: #ffffff;
+  --cizgi: #e7e9f0;
+  --metin: #191c2b;
+  --metin-2: #5f6478;
+  --metin-3: #8b90a3;
+  --yesil: #0ca678;
+  --kirmizi: #e03131;
+  --sari: #f2a600;
+  /* Grafik kategorik paleti (doğrulanmış sıra) */
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+  --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+  --golge: 0 1px 2px rgba(20, 26, 51, .06), 0 4px 16px rgba(20, 26, 51, .06);
+  --radius: 14px;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--zemin); color: var(--metin); font-size: 14px; line-height: 1.45; }
+a { color: var(--turuncu-koyu); }
+button, input, select { font: inherit; }
+
+/* ---------------- Giriş ekranı ---------------- */
+.giris-sayfa { display: grid; grid-template-columns: 1.15fr 1fr; min-height: 100vh; }
+.giris-sol {
+  position: relative; overflow: hidden; color: #fff; padding: 48px 56px;
+  background: radial-gradient(1200px 600px at 10% 0%, #ff9a3d 0%, var(--turuncu) 35%, #c4540a 100%);
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.giris-sol::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at 85% 90%, rgba(20, 26, 51, .35), transparent 55%);
+}
+.giris-sol > * { position: relative; z-index: 1; }
+.marka { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 22px; letter-spacing: -.3px; }
+.marka-ikon { width: 40px; height: 40px; border-radius: 12px; background: #fff; display: grid; place-items: center; }
+.marka-ikon svg { width: 24px; height: 24px; }
+.giris-baslik h1 { font-size: 38px; line-height: 1.15; margin: 0 0 14px; letter-spacing: -.8px; max-width: 560px; }
+.giris-baslik p { font-size: 16px; opacity: .92; max-width: 520px; margin: 0; }
+#girisHarita { width: 100%; max-width: 640px; height: auto; margin: 24px 0; filter: drop-shadow(0 12px 30px rgba(0,0,0,.18)); }
+#girisHarita path { fill: rgba(255,255,255,.16); stroke: rgba(255,255,255,.55); stroke-width: .6; transition: fill .25s; }
+#girisHarita path:hover { fill: rgba(255,255,255,.4); }
+#girisHarita circle { fill: #fff; }
+.giris-istatistik { display: flex; gap: 28px; flex-wrap: wrap; }
+.giris-istatistik div b { display: block; font-size: 26px; letter-spacing: -.5px; }
+.giris-istatistik div span { font-size: 12px; opacity: .85; }
+.giris-sag { display: grid; place-items: center; padding: 40px; background: #fff; }
+.giris-kutu { width: 100%; max-width: 380px; }
+.giris-kutu h2 { font-size: 26px; margin: 0 0 6px; letter-spacing: -.4px; }
+.giris-kutu .alt { color: var(--metin-2); margin: 0 0 28px; }
+.alan { margin-bottom: 16px; }
+.alan label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+.alan input {
+  width: 100%; padding: 12px 14px; border: 1.5px solid var(--cizgi); border-radius: 10px; background: #fafbfd;
+  transition: border-color .15s, box-shadow .15s;
+}
+.alan input:focus { outline: none; border-color: var(--turuncu); box-shadow: 0 0 0 4px rgba(242,122,26,.15); background: #fff; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; cursor: pointer;
+  padding: 11px 18px; border-radius: 10px; font-weight: 600; background: var(--turuncu); color: #fff;
+  transition: background .15s, transform .05s;
+}
+.btn:hover { background: var(--turuncu-koyu); }
+.btn:active { transform: translateY(1px); }
+.btn.tam { width: 100%; padding: 13px; font-size: 15px; }
+.btn.ikincil { background: #fff; color: var(--metin); border: 1.5px solid var(--cizgi); }
+.btn.ikincil:hover { background: var(--zemin); }
+.btn.kucuk { padding: 7px 12px; font-size: 13px; }
+.hata-kutu { display: none; background: #fff0f0; color: var(--kirmizi); border: 1px solid #ffd0d0; padding: 10px 12px; border-radius: 10px; margin-bottom: 14px; font-size: 13px; }
+.ipucu { margin-top: 22px; font-size: 12px; color: var(--metin-3); background: var(--zemin); padding: 10px 12px; border-radius: 10px; }
+
+/* ---------------- Uygulama iskeleti ---------------- */
+.uygulama { display: grid; grid-template-columns: 252px 1fr; min-height: 100vh; }
+.yan-menu {
+  background: var(--lacivert); color: #c9cde0; padding: 22px 14px; position: sticky; top: 0; height: 100vh;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.yan-menu .marka { color: #fff; font-size: 18px; padding: 0 8px 18px; }
+.yan-menu .marka-ikon { width: 34px; height: 34px; border-radius: 10px; background: var(--turuncu); }
+.yan-menu .marka-ikon svg { width: 20px; height: 20px; }
+.yan-menu .marka small { display: block; font-size: 11px; font-weight: 500; color: #8f95b2; letter-spacing: 0; }
+.menu-baslik { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #6d7392; padding: 12px 10px 6px; }
+.menu-ogesi {
+  display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 10px; cursor: pointer;
+  color: #c9cde0; text-decoration: none; font-weight: 500; transition: background .15s, color .15s; border: 0; background: none; width: 100%; text-align: left;
+}
+.menu-ogesi svg { width: 18px; height: 18px; flex: none; opacity: .85; }
+.menu-ogesi:hover { background: var(--lacivert-2); color: #fff; }
+.menu-ogesi.aktif { background: var(--turuncu); color: #fff; }
+.menu-ogesi.aktif svg { opacity: 1; }
+.menu-ogesi .soru { margin-left: auto; font-size: 10px; background: rgba(255,255,255,.12); padding: 2px 6px; border-radius: 6px; }
+.yan-alt { margin-top: auto; border-top: 1px solid #2a3256; padding-top: 14px; }
+.kullanici { display: flex; align-items: center; gap: 10px; padding: 6px 8px 12px; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--turuncu), #ffb067); display: grid; place-items: center; color: #fff; font-weight: 700; }
+.kullanici b { color: #fff; display: block; font-size: 13px; }
+.kullanici span { font-size: 11px; color: #8f95b2; }
+
+.icerik { padding: 26px 32px 48px; min-width: 0; }
+.ust-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+.ust-bar h1 { margin: 0; font-size: 24px; letter-spacing: -.4px; }
+.ust-bar p { margin: 4px 0 0; color: var(--metin-2); max-width: 820px; }
+.rozet { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--turuncu-acik); color: var(--turuncu-koyu); font-weight: 600; }
+.rozet.gri { background: #eef0f5; color: var(--metin-2); }
+.rozet.yesil { background: #e6f7f1; color: #087f5b; }
+.rozet.kirmizi { background: #fff0f0; color: #c92a2a; }
+.rozet.mavi { background: #e8f1fd; color: #1b64be; }
+
+.bolum { display: none; animation: belir .25s ease; }
+.bolum.aktif { display: block; }
+@keyframes belir { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.izgara { display: grid; gap: 18px; align-items: start; }
+.izgara.esit { align-items: stretch; }
+.oneri-liste.kaydir { max-height: 420px; overflow: auto; padding-right: 4px; }
+.izgara.k4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.izgara.k3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.izgara.k2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.izgara.k21 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.izgara.k12 { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.izgara + .izgara { margin-top: 18px; }
+.genis { grid-column: 1 / -1; }
+
+.kart { background: var(--kart); border-radius: var(--radius); box-shadow: var(--golge); padding: 18px 20px; min-width: 0; }
+.kart h3 { margin: 0; font-size: 15px; letter-spacing: -.1px; }
+.kart .kart-alt { color: var(--metin-2); font-size: 12.5px; margin: 3px 0 14px; }
+.kart-ust { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.grafik-kutu { position: relative; height: 290px; }
+.grafik-kutu.yuksek { height: 400px; }
+.grafik-kutu.alcak { height: 230px; }
+
+/* KPI kutuları */
+.kpi { position: relative; overflow: hidden; }
+.kpi .etiket { color: var(--metin-2); font-size: 12.5px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+.kpi .ikon { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--turuncu-acik); color: var(--turuncu-koyu); }
+.kpi .ikon svg { width: 17px; height: 17px; }
+.kpi .deger { font-size: 28px; font-weight: 750; letter-spacing: -.8px; margin: 10px 0 2px; }
+.kpi .deger small { font-size: 14px; font-weight: 600; color: var(--metin-2); margin-left: 4px; letter-spacing: 0; }
+.kpi .degisim { font-size: 12px; color: var(--metin-2); }
+.kpi .degisim b { color: var(--yesil); }
+.kpi .kaynak { font-size: 10.5px; color: var(--metin-3); margin-top: 6px; }
+
+/* Harita */
+.harita-kapsayici { position: relative; }
+.harita { width: 100%; height: auto; display: block; }
+.harita path { stroke: #fff; stroke-width: .7; cursor: pointer; transition: opacity .15s, stroke-width .15s; }
+.harita path:hover { stroke: var(--lacivert); stroke-width: 1.6; }
+.harita path.secili { stroke: var(--lacivert); stroke-width: 2; }
+.harita text { font-size: 7px; fill: var(--lacivert); pointer-events: none; font-weight: 600; paint-order: stroke; stroke: rgba(255,255,255,.85); stroke-width: 2px; }
+.lejant { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--metin-2); margin-top: 8px; flex-wrap: wrap; }
+.lejant .rampa { width: 220px; height: 10px; border-radius: 5px; }
+.secici { display: flex; gap: 4px; background: var(--zemin); padding: 4px; border-radius: 10px; flex-wrap: wrap; }
+.secici button { border: 0; background: none; padding: 6px 11px; border-radius: 7px; cursor: pointer; color: var(--metin-2); font-weight: 500; font-size: 12.5px; }
+.secici button.aktif { background: #fff; color: var(--metin); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+
+.ipucu-balon {
+  position: fixed; pointer-events: none; z-index: 50; background: var(--lacivert); color: #fff; padding: 10px 12px;
+  border-radius: 10px; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.2); opacity: 0; transition: opacity .1s; min-width: 180px;
+}
+.ipucu-balon b { display: block; font-size: 13px; margin-bottom: 4px; }
+.ipucu-balon .satir { display: flex; justify-content: space-between; gap: 14px; color: #c9cde0; }
+.ipucu-balon .satir span:last-child { color: #fff; font-weight: 600; }
+
+/* İl detay paneli */
+.il-detay { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.il-detay .hucre { background: var(--zemin); border-radius: 10px; padding: 10px 12px; }
+.il-detay .hucre span { display: block; font-size: 11.5px; color: var(--metin-2); }
+.il-detay .hucre b { font-size: 17px; letter-spacing: -.3px; }
+.il-detay-baslik { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.il-detay-baslik h3 { font-size: 20px; }
+
+/* Kaydırıcılar */
+.kaydirici { margin-bottom: 14px; }
+.kaydirici .ust { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+.kaydirici .ust b { color: var(--turuncu-koyu); }
+.kaydirici .aciklama { font-size: 11.5px; color: var(--metin-3); margin-top: 2px; }
+input[type=range] { width: 100%; accent-color: var(--turuncu); }
+.giris-satir { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
+.giris-satir input, .giris-satir select, select.form {
+  padding: 9px 12px; border: 1.5px solid var(--cizgi); border-radius: 9px; background: #fff; min-width: 0;
+}
+.giris-satir input { flex: 1; }
+
+/* Tablolar */
+.tablo-kutu { overflow: auto; max-height: 440px; border-radius: 10px; border: 1px solid var(--cizgi); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--cizgi); white-space: nowrap; }
+th { position: sticky; top: 0; background: #fafbfd; font-size: 11.5px; text-transform: uppercase; letter-spacing: .4px; color: var(--metin-2); font-weight: 600; z-index: 1; }
+td.sayi, th.sayi { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr:hover { background: #fffaf5; }
+.cubuk { display: inline-block; height: 8px; border-radius: 4px; background: var(--turuncu); vertical-align: middle; margin-right: 8px; }
+
+/* Öneri kartları */
+.oneri-liste { display: grid; gap: 10px; }
+.oneri { display: flex; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--zemin); align-items: flex-start; }
+.oneri .no { width: 28px; height: 28px; border-radius: 8px; background: var(--turuncu); color: #fff; font-weight: 700; display: grid; place-items: center; flex: none; font-size: 13px; }
+.oneri b { display: block; }
+.oneri p { margin: 2px 0 0; color: var(--metin-2); font-size: 12.5px; }
+
+/* Zaman çizelgesi */
+.zaman { display: grid; gap: 10px; }
+.zaman-ogesi { display: grid; grid-template-columns: 92px 1fr; gap: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--cizgi); background: #fff; }
+.zaman-ogesi .tarih { text-align: center; border-right: 1px solid var(--cizgi); padding-right: 12px; }
+.zaman-ogesi .tarih b { display: block; font-size: 22px; letter-spacing: -.5px; }
+.zaman-ogesi .tarih span { font-size: 11px; color: var(--metin-2); text-transform: uppercase; }
+.zaman-ogesi h4 { margin: 0 0 4px; font-size: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.zaman-ogesi ul { margin: 6px 0 0; padding-left: 18px; color: var(--metin-2); font-size: 12.5px; }
+.zaman-ogesi .gerekce { font-size: 11.5px; color: var(--metin-3); margin-top: 6px; }
+
+.not-kutu { font-size: 12px; color: var(--metin-2); background: #fffaf3; border: 1px dashed #f5c79c; padding: 10px 12px; border-radius: 10px; margin-top: 12px; }
+.bos { color: var(--metin-3); font-size: 13px; padding: 16px; text-align: center; }
+.yukleniyor { padding: 60px; text-align: center; color: var(--metin-3); }
+
+/* Isı haritası */
+.isi { display: grid; grid-template-columns: 170px repeat(12, 1fr); gap: 3px; font-size: 11.5px; }
+.isi .h { border-radius: 5px; padding: 8px 0; text-align: center; font-variant-numeric: tabular-nums; cursor: default; }
+.isi .etk { color: var(--metin-2); padding: 8px 6px 8px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.isi .ay { text-align: center; color: var(--metin-3); font-size: 11px; padding-bottom: 2px; }
+
+.kaynak-liste li { margin-bottom: 8px; }
+.toast { position: fixed; bottom: 24px; right: 24px; background: var(--lacivert); color: #fff; padding: 12px 16px; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.2); opacity: 0; transform: translateY(8px); transition: all .2s; z-index: 60; }
+.toast.goster { opacity: 1; transform: none; }
+
+@media (max-width: 1200px) {
+  .izgara.k4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .izgara.k21, .izgara.k12, .izgara.k3 { grid-template-columns: 1fr; }
+}
+@media (max-width: 860px) {
+  .giris-sayfa { grid-template-columns: 1fr; }
+  .giris-sol { padding: 32px; }
+  .uygulama { grid-template-columns: 1fr; }
+  .yan-menu { position: static; height: auto; }
+  .izgara.k2 { grid-template-columns: 1fr; }
+  .icerik { padding: 18px; }
+}
