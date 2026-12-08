@@ -43,7 +43,9 @@ CREATE TABLE kaynaklar (
 
 CREATE TABLE bolgeler (
   id TINYINT PRIMARY KEY,
-  ad VARCHAR(40) NOT NULL UNIQUE
+  ad VARCHAR(40) NOT NULL UNIQUE,
+  favori_urun VARCHAR(60) NULL COMMENT 'Trendyol 2025 ilk yarı bölgede en çok satan ürün',
+  favori_kategori VARCHAR(60) NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE iller (
@@ -182,8 +184,8 @@ CREATE TABLE butce_senaryolari (
 -- VERİLER
 -- ---------------------------------------------------------------------
 INSERT INTO `yoneticiler` (`kullanici_adi`, `ad_soyad`, `sifre_hash`, `rol`) VALUES
-  ('admin', 'Pazarlama Direktörü', '$2b$10$nRgR5sH1AN/SHC0RyOvNh.Nu6vyD94NkVrizQZcwtlvtpiClmFHGu', 'direktor'),
-  ('analist', 'Pazarlama Analisti', '$2b$10$lgFO0lLJwTgkVfdBfi/yjuqH/8J34Svzg2d86dYZM6zWeccQRTjMe', 'analist');
+  ('admin', 'Pazarlama Direktörü', '$2b$10$OG6bYvuG6olNgyukZ3uIa.dxU9/7ErmNY4Xcf40p4njW0uVcFP6Ti', 'direktor'),
+  ('analist', 'Pazarlama Analisti', '$2b$10$jjVGXFPNg/s1Qyp8tcCJ2e3XK5ohFVsXjNZChCFQqXb0.CdL1JUrm', 'analist');
 INSERT INTO `kaynaklar` (`ad`, `url`, `kullanim`) VALUES
   ('T.C. Ticaret Bakanlığı - Türkiye\'de E-Ticaretin Görünümü Raporu 2025 (ETBİS)', 'https://ticaret.gov.tr/duyurular/turkiyede-e-ticaretin-gorunumu-raporu-yayinlandi-12-05-2026', 'Hacim, işlem, il payları, sektörler, ödeme yöntemleri, kargo'),
   ('T.C. Ticaret Bakanlığı - Türkiye\'de e-ticaret hacmi 2025\'te 4,6 trilyon liraya ulaştı', 'https://ticaret.gov.tr/haberler/turkiyede-e-ticaret-hacmi-2025te-4-6-trilyon-liraya-ulasti', 'Genel göstergeler'),
@@ -197,14 +199,14 @@ INSERT INTO `kaynaklar` (`ad`, `url`, `kullanim`) VALUES
   ('Trendyol 2025 ilk yarı il bazlı satış dağılımı (Karar)', 'https://www.karar.com/ekonomi-haberleri/e-ticaret-patlamasi-hangi-sehirde-en-cok-hangi-urunler-satildi-1978204', 'Bölgesel ürün tercihleri'),
   ('Dünya Gazetesi - Türkiye\'nin e-ticaret haritası', 'https://www.dunya.com/ekonomi/turkiyenin-e-ticaret-haritasi-aciklandi-kadin-ve-erkek-tercihleri-bambaska-haberi-824986', 'Cinsiyet ve kategori tercihleri'),
   ('Türkiye il sınırları GeoJSON (cihadturhan/tr-geojson)', 'https://github.com/cihadturhan/tr-geojson', 'Harita');
-INSERT INTO `bolgeler` (`id`, `ad`) VALUES
-  (1, 'Marmara'),
-  (2, 'Ege'),
-  (3, 'İç Anadolu'),
-  (4, 'Akdeniz'),
-  (5, 'Karadeniz'),
-  (6, 'Doğu Anadolu'),
-  (7, 'Güneydoğu Anadolu');
+INSERT INTO `bolgeler` (`id`, `ad`, `favori_urun`, `favori_kategori`) VALUES
+  (1, 'Marmara', 'Elbise', 'Giyim, Ayakkabı & Aksesuar'),
+  (2, 'Ege', 'Elbise', 'Giyim, Ayakkabı & Aksesuar'),
+  (3, 'İç Anadolu', 'Telefon kılıfı', 'Elektronik'),
+  (4, 'Akdeniz', 'Parfüm', 'Kozmetik & Kişisel Bakım'),
+  (5, 'Karadeniz', 'Çorap', 'Giyim, Ayakkabı & Aksesuar'),
+  (6, 'Doğu Anadolu', 'Telefon kılıfı', 'Elektronik'),
+  (7, 'Güneydoğu Anadolu', 'Parfüm', 'Kozmetik & Kişisel Bakım');
 INSERT INTO `iller` (`plaka`, `ad`, `bolge_id`, `nufus`, `enlem`, `boylam`, `buyuksehir`) VALUES
   (1, 'Adana', 4, 2270298, 37.4614, 35.5948, 0),
   (2, 'Adıyaman', 7, 604978, 37.8046, 38.3357, 0),
@@ -730,7 +732,7 @@ INSERT INTO `kategori_aylik_talep` (`kategori_id`, `ay`, `sezon_katsayisi`) VALU
 -- GÖRÜNÜMLER (VIEW)
 -- ---------------------------------------------------------------------
 CREATE VIEW v_il_ozet AS
-SELECT i.plaka, i.ad, b.ad AS bolge, i.nufus, i.enlem, i.boylam, i.buyuksehir,
+SELECT i.plaka, i.ad, b.ad AS bolge, b.favori_urun, b.favori_kategori, i.nufus, i.enlem, i.boylam, i.buyuksehir,
        e.alici_payi, e.hacim_milyar_tl, e.kisi_basi_tl, e.buyume_orani, e.penetrasyon_endeksi, e.veri_turu AS eticaret_veri_turu,
        s.satici_payi, s.tahmini_satici_sayisi, s.ihracat_milyon_usd, s.ihracat_payi, s.satici_veri_turu, s.ihracat_veri_turu,
        l.istanbul_mesafe_km, l.ort_teslim_saat, l.zamaninda_teslim_orani, l.kargo_maliyet_endeksi, l.gelal_nokta, l.akilli_dolap

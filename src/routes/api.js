@@ -10,6 +10,36 @@ const sayi = (v, varsayilan, min, max) => {
 };
 const illeriGetir = async () => (await db.query('SELECT * FROM v_il_ozet ORDER BY plaka'))[0];
 
+async function kategoriVerisi() {
+  const [[kategoriler], [talepler]] = await Promise.all([
+    db.query('SELECT * FROM kategoriler ORDER BY id'),
+    db.query('SELECT * FROM kategori_aylik_talep'),
+  ]);
+  const sezon = kategoriler.map((k) => ({ id: k.id, ad: k.ad, aylar: talepler.filter((t) => t.kategori_id === k.id).sort((a, b) => a.ay - b.ay).map((t) => t.sezon_katsayisi) }));
+  return { kategoriler, talepler, sezon };
+}
+async function kampanyaVerisi(sezon) {
+  const [[endeks], [kampanyalar]] = await Promise.all([
+    db.query('SELECT * FROM aylik_odeme_endeksi ORDER BY yil, ay'),
+    db.query("SELECT id, ad, tur, DATE_FORMAT(baslangic, '%Y-%m-%d') AS baslangic, DATE_FORMAT(bitis, '%Y-%m-%d') AS bitis, aciklama FROM kampanya_donemleri ORDER BY baslangic"),
+  ]);
+  return { endeks, kampanyalar, mevsim: kds.mevsimsellik(endeks), plan: kds.kampanyaTakvimi(kampanyalar, new Date(), sezon) };
+}
+// Karar Merkezi için tüm modellerin varsayılan çıktıları
+async function kararBaglami() {
+  const [ham, kv] = await Promise.all([illeriGetir(), kategoriVerisi()]);
+  const kp = await kampanyaVerisi(kv.sezon);
+  const { iller } = kds.segmentle(ham);
+  return {
+    iller,
+    butce: kds.butceDagitimi(ham, 500, {}),
+    lojistik: kds.lojistikOnceligi(ham),
+    satici: kds.saticiTesvik(ham),
+    kategori: kds.kategoriMatrisi(kv.kategoriler, kv.talepler, { baslangicAy: (new Date().getMonth() + 1) % 12 + 1, ufuk: 6 }),
+    plan: kp.plan, mevsim: kp.mevsim,
+  };
+}
+
 router.get('/ben', (req, res) => res.json(req.session.yonetici));
 
 // Genel bakış
@@ -26,7 +56,20 @@ router.get('/ozet', sar(async (req, res) => {
   res.json({ gostergeler: g, yillik, odeme, kart, bolgeler, aylikPay: aylik });
 }));
 
-router.get('/iller', sar(async (req, res) => res.json(await illeriGetir())));
+router.get('/iller', sar(async (req, res) => {
+  const seg = kds.segmentle(await illeriGetir());
+  res.json({ ...seg, segmentler: kds.SEGMENTLER });
+}));
+
+// Karar Merkezi: seçilen il / bölge / Türkiye için karar paketi
+router.get('/karar', sar(async (req, res) => {
+  const ctx = await kararBaglami();
+  const plaka = Number(req.query.plaka) || null;
+  const bolge = req.query.bolge ? String(req.query.bolge) : null;
+  const paket = kds.kararPaketi(plaka ? { plaka } : bolge ? { bolge } : {}, ctx);
+  if (!paket) return res.status(404).json({ hata: 'Seçim bulunamadı.' });
+  res.json(paket);
+}));
 
 // Soru 1: Reklam bütçesi dağılımı
 router.post('/butce/hesapla', sar(async (req, res) => {
@@ -75,40 +118,38 @@ router.delete('/senaryolar/:id', sar(async (req, res) => {
 
 // Soru 2: Kampanya takvimi ve ödeme seçenekleri
 router.get('/kampanya', sar(async (req, res) => {
-  const [[endeks], [kampanyalar], [odeme], [kart]] = await Promise.all([
-    db.query('SELECT * FROM aylik_odeme_endeksi ORDER BY yil, ay'),
-    db.query("SELECT id, ad, tur, DATE_FORMAT(baslangic, '%Y-%m-%d') AS baslangic, DATE_FORMAT(bitis, '%Y-%m-%d') AS bitis, aciklama FROM kampanya_donemleri ORDER BY baslangic"),
+  const kv = await kategoriVerisi();
+  const [kp, [odeme], [kart]] = await Promise.all([
+    kampanyaVerisi(kv.sezon),
     db.query('SELECT ad, pay FROM odeme_yontemleri WHERE yil = 2025 ORDER BY pay DESC'),
     db.query('SELECT ad, tutar_milyar_tl, buyume FROM kart_turleri WHERE yil = 2025 ORDER BY tutar_milyar_tl DESC'),
   ]);
-  res.json({
-    endeks, gecmis: kampanyalar, odeme, kart,
-    mevsimsellik: kds.mevsimsellik(endeks),
-    plan: kds.kampanyaTakvimi(kampanyalar),
-  });
+  res.json({ endeks: kp.endeks, gecmis: kp.kampanyalar, odeme, kart, mevsimsellik: kp.mevsim, plan: kp.plan });
 }));
 
 // Soru 3: Lojistik
-router.get('/lojistik', sar(async (req, res) => res.json(kds.lojistikOnceligi(await illeriGetir()))));
+router.get('/lojistik', sar(async (req, res) => {
+  const oncelik = kds.lojistikOnceligi(await illeriGetir());
+  const yeniNokta = sayi(req.query.yeniNokta, 500, 0, 5000);
+  res.json({ iller: oncelik, yeniNokta, dagitim: kds.gelalDagit(oncelik, yeniNokta) });
+}));
 
 // Soru 4: Satıcı teşvik / komisyon indirimi
 router.get('/satici', sar(async (req, res) => res.json(kds.saticiTesvik(await illeriGetir()))));
 
 // Soru 5: Kategori önceliklendirme
 router.get('/kategori', sar(async (req, res) => {
-  const [[kategoriler], [talepler]] = await Promise.all([
-    db.query('SELECT * FROM kategoriler ORDER BY id'),
-    db.query('SELECT * FROM kategori_aylik_talep'),
-  ]);
+  const { kategoriler, talepler, sezon } = await kategoriVerisi();
   const secenek = {
-    baslangicAy: sayi(req.query.baslangicAy, new Date().getMonth() + 2 > 12 ? 1 : new Date().getMonth() + 2, 1, 12),
+    baslangicAy: sayi(req.query.baslangicAy, (new Date().getMonth() + 1) % 12 + 1, 1, 12),
     ufuk: sayi(req.query.ufuk, 6, 1, 12),
+    agirliklar: {
+      hacim: sayi(req.query.wHacim, 35, 0, 100), buyume: sayi(req.query.wBuyume, 35, 0, 100), marj: sayi(req.query.wMarj, 30, 0, 100),
+    },
   };
-  res.json({
-    ...secenek,
-    kategoriler: kds.kategoriMatrisi(kategoriler, talepler, secenek),
-    sezon: kategoriler.map((k) => ({ id: k.id, ad: k.ad, aylar: talepler.filter((t) => t.kategori_id === k.id).sort((a, b) => a.ay - b.ay).map((t) => t.sezon_katsayisi) })),
-  });
+  const wt = secenek.agirliklar.hacim + secenek.agirliklar.buyume + secenek.agirliklar.marj || 1;
+  Object.keys(secenek.agirliklar).forEach((k) => { secenek.agirliklar[k] /= wt; });
+  res.json({ ...secenek, kategoriler: kds.kategoriMatrisi(kategoriler, talepler, secenek), sezon });
 }));
 
 router.get('/kaynaklar', sar(async (req, res) => res.json((await db.query('SELECT * FROM kaynaklar ORDER BY id'))[0])));

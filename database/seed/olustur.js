@@ -178,7 +178,9 @@ CREATE TABLE kaynaklar (
 
 CREATE TABLE bolgeler (
   id TINYINT PRIMARY KEY,
-  ad VARCHAR(40) NOT NULL UNIQUE
+  ad VARCHAR(40) NOT NULL UNIQUE,
+  favori_urun VARCHAR(60) NULL COMMENT 'Trendyol 2025 ilk yarı bölgede en çok satan ürün',
+  favori_kategori VARCHAR(60) NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE iller (
@@ -320,7 +322,7 @@ CREATE TABLE butce_senaryolari (
 
 sql += insert('yoneticiler', ['kullanici_adi', 'ad_soyad', 'sifre_hash', 'rol'], yoneticiler);
 sql += insert('kaynaklar', ['ad', 'url', 'kullanim'], K.kaynaklar);
-sql += insert('bolgeler', ['id', 'ad'], BOLGELER.map((b, k) => [k + 1, b]));
+sql += insert('bolgeler', ['id', 'ad', 'favori_urun', 'favori_kategori'], BOLGELER.map((b, k) => [k + 1, b, ...K.bolgeFavori[b]]));
 sql += insert('iller', ['plaka', 'ad', 'bolge_id', 'nufus', 'enlem', 'boylam', 'buyuksehir'],
   il.map((i) => [i.plaka, i.ad, BOLGELER.indexOf(i.bolge) + 1, i.nufus, i.koord[0], i.koord[1], [34, 6, 35].includes(i.plaka)]));
 sql += insert('il_eticaret', ['plaka', 'yil', 'alici_payi', 'hacim_milyar_tl', 'kisi_basi_tl', 'buyume_orani', 'penetrasyon_endeksi', 'veri_turu'],
@@ -348,7 +350,7 @@ sql += `
 -- GÖRÜNÜMLER (VIEW)
 -- ---------------------------------------------------------------------
 CREATE VIEW v_il_ozet AS
-SELECT i.plaka, i.ad, b.ad AS bolge, i.nufus, i.enlem, i.boylam, i.buyuksehir,
+SELECT i.plaka, i.ad, b.ad AS bolge, b.favori_urun, b.favori_kategori, i.nufus, i.enlem, i.boylam, i.buyuksehir,
        e.alici_payi, e.hacim_milyar_tl, e.kisi_basi_tl, e.buyume_orani, e.penetrasyon_endeksi, e.veri_turu AS eticaret_veri_turu,
        s.satici_payi, s.tahmini_satici_sayisi, s.ihracat_milyon_usd, s.ihracat_payi, s.satici_veri_turu, s.ihracat_veri_turu,
        l.istanbul_mesafe_km, l.ort_teslim_saat, l.zamaninda_teslim_orani, l.kargo_maliyet_endeksi, l.gelal_nokta, l.akilli_dolap

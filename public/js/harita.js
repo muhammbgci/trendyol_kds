@@ -80,6 +80,10 @@ const Harita = (() => {
     function sec(plaka) {
       Object.values(yollar).forEach(({ p }) => p.classList.toggle('secili', +p.dataset.plaka === +plaka));
     }
+    // fn(props) -> true ise il soluk gösterilir (seçili bölge dışı)
+    function soluklastir(fn) {
+      Object.values(yollar).forEach(({ p, f }) => p.classList.toggle('soluk', !!(fn && fn(f.properties))));
+    }
     if (ayar.renk) boya(ayar.renk);
     if (ayar.etiket) etiketle(ayar.etiket);
     if (ayar.isaretler) {
@@ -90,7 +94,7 @@ const Harita = (() => {
         gEtiket.appendChild(c);
       });
     }
-    return { boya, etiketle, sec };
+    return { boya, etiketle, sec, soluklastir };
   }
 
   return { ciz, balon };

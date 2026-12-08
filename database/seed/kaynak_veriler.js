@@ -98,6 +98,18 @@ const genelGostergeler = [
   ['trendyol_ekonomik_etki', 'Her 1 TL faaliyetin ekonomiye etkisi', 6.94, 'TL', 'Trendyol Sosyoekonomik Etki Raporu 2025'],
 ];
 
+// Trendyol 2025 ilk yarı: bölgelere göre en çok satan ürün (Karar, Trendyol verisi)
+// [ürün, ilişkili kategori]
+const bolgeFavori = {
+  'Marmara': ['Elbise', 'Giyim, Ayakkabı & Aksesuar'],
+  'Ege': ['Elbise', 'Giyim, Ayakkabı & Aksesuar'],
+  'İç Anadolu': ['Telefon kılıfı', 'Elektronik'],
+  'Doğu Anadolu': ['Telefon kılıfı', 'Elektronik'],
+  'Karadeniz': ['Çorap', 'Giyim, Ayakkabı & Aksesuar'],
+  'Akdeniz': ['Parfüm', 'Kozmetik & Kişisel Bakım'],
+  'Güneydoğu Anadolu': ['Parfüm', 'Kozmetik & Kişisel Bakım'],
+};
+
 // Trendyol satıcılarının bölgesel dağılımı (Sosyoekonomik Etki Raporu 2025): Marmara %50, İç Anadolu %15, Ege %13
 const trendyolSaticiBolge = { 'Marmara': 50, 'İç Anadolu': 15, 'Ege': 13 };
 
@@ -185,6 +197,6 @@ const kaynaklar = [
   ['Türkiye il sınırları GeoJSON (cihadturhan/tr-geojson)', 'https://github.com/cihadturhan/tr-geojson', 'Harita'],
 ];
 
-module.exports = { iller, koordinat, aliciIlPayi, saticiIlPayi, ihracatEkim2025, ihracatEkim2025Diger,
+module.exports = { bolgeFavori, iller, koordinat, aliciIlPayi, saticiIlPayi, ihracatEkim2025, ihracatEkim2025Diger,
   ihracatEkim2025Toplam, yillikHacim, genelGostergeler, trendyolSaticiBolge, odemeYontemleri, kartTurleri,
   bkmEndeks, bkmReelEndeks, aylikEticaretPayi2025, aralik2025InternetKart, kategoriler, kategoriSezon, kampanyalar, kaynaklar };
