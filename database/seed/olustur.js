@@ -135,7 +135,7 @@ const yoneticiler = [
 
 let sql = `-- =====================================================================
 -- Trendyol Türkiye Pazarı İçin Veri Odaklı E-Ticaret Karar Destek Sistemi
--- Veritabanı: trendyol_kds  (MySQL 8+ / MariaDB 10.5+)
+-- Veritabanı: trendyol_kds  (MySQL 8.0+; MariaDB 10.5+ ile de uyumlu)
 -- Bu dosya database/seed/olustur.js tarafından üretilmiştir.
 -- Kaynaklar: ETBİS (Ticaret Bakanlığı), BKM, TÜİK, Trendyol raporları (bkz. kaynaklar tablosu)
 -- veri_turu: 'resmi'  = kaynakta doğrudan yayımlanan değer

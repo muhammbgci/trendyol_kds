@@ -1,7 +1,7 @@
 # Trendyol Türkiye Pazarı İçin Veri Odaklı E-Ticaret Karar Destek Sistemi (KDS)
 
 **Proje sahibi:** Trendyol · Pazarlama · Pazarlama Direktörlüğü
-**Teknolojiler:** HTML/CSS/JavaScript (frontend) · Node.js + Express (backend) · MySQL / MariaDB (veritabanı) · Chart.js
+**Teknolojiler:** HTML/CSS/JavaScript (frontend) · Node.js + Express (backend) · **MySQL 8** (veritabanı, `mysql2` sürücüsü) · Chart.js
 
 Trendyol'un Türkiye pazarındaki pazarlama, kampanya ve kategori yönetimi kararlarını desteklemek için geliştirilmiş, yönetici girişli web tabanlı bir karar destek sistemidir. ETBİS, BKM ve TÜİK verileri; interaktif Türkiye haritası, dönemsel talep grafikleri ve kategori önceliklendirme matrisi üzerinden 6-12 ay vadeli yönetim kararlarına dönüştürülür.
 
@@ -22,7 +22,7 @@ Trendyol'un Türkiye pazarındaki pazarlama, kampanya ve kategori yönetimi kara
 
 ### Gereksinimler
 - Node.js 18 veya üzeri
-- MySQL 8+ veya MariaDB 10.5+ (XAMPP / WAMP içindeki MySQL de olur)
+- **MySQL 8.0 veya üzeri** (MySQL Server, MySQL Workbench, XAMPP / WAMP içindeki MySQL de olur). MySQL 8.0.46 üzerinde test edildi; MariaDB 10.5+ ile de çalışır.
 
 ### 1) Veritabanını oluşturun
 `database/trendyol_kds.sql` dosyası veritabanını, tabloları, görünümleri (view) ve tüm verileri oluşturur.
@@ -31,13 +31,21 @@ Komut satırından:
 ```bash
 mysql -u root -p < database/trendyol_kds.sql
 ```
-veya **phpMyAdmin → İçe Aktar** menüsünden `trendyol_kds.sql` dosyasını seçin.
+veya **MySQL Workbench → File → Run SQL Script** ya da **phpMyAdmin → İçe Aktar** menüsünden `trendyol_kds.sql` dosyasını seçin.
+
+Uygulama için ayrı bir MySQL kullanıcısı açmak isterseniz:
+```sql
+CREATE USER 'kds'@'localhost' IDENTIFIED BY 'guclu-bir-sifre';
+GRANT ALL PRIVILEGES ON trendyol_kds.* TO 'kds'@'localhost';
+```
 
 ### 2) Ortam ayarları
 ```bash
 cp .env.example .env
 ```
 `.env` dosyasında MySQL kullanıcı adı ve şifrenizi düzenleyin (`DB_USER`, `DB_PASSWORD`). `SESSION_SECRET` değerini uzun, rastgele bir metinle değiştirin.
+
+> MySQL 8'in varsayılan `caching_sha2_password` doğrulaması yerel (localhost) bağlantıda otomatik desteklenir. Uzak bir MySQL sunucusuna SSL olmadan bağlanıyorsanız `.env` içinde `DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true` yapın.
 
 ### 3) Bağımlılıkları kurup çalıştırın
 ```bash
@@ -59,7 +67,7 @@ Tarayıcıda **http://localhost:3000** adresini açın.
 trendyol_kds/
 ├── server.js                  # Express sunucusu, oturum yönetimi
 ├── src/
-│   ├── db.js                  # MySQL bağlantı havuzu
+│   ├── db.js                  # MySQL bağlantı havuzu (mysql2)
 │   ├── middleware/auth.js     # Giriş kontrolü
 │   ├── routes/auth.js         # /auth/giris, /auth/cikis
 │   ├── routes/api.js          # Dashboard API uçları

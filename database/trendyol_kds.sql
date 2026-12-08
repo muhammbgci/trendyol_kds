@@ -1,6 +1,6 @@
 -- =====================================================================
 -- Trendyol Türkiye Pazarı İçin Veri Odaklı E-Ticaret Karar Destek Sistemi
--- Veritabanı: trendyol_kds  (MySQL 8+ / MariaDB 10.5+)
+-- Veritabanı: trendyol_kds  (MySQL 8.0+; MariaDB 10.5+ ile de uyumlu)
 -- Bu dosya database/seed/olustur.js tarafından üretilmiştir.
 -- Kaynaklar: ETBİS (Ticaret Bakanlığı), BKM, TÜİK, Trendyol raporları (bkz. kaynaklar tablosu)
 -- veri_turu: 'resmi'  = kaynakta doğrudan yayımlanan değer
@@ -182,8 +182,8 @@ CREATE TABLE butce_senaryolari (
 -- VERİLER
 -- ---------------------------------------------------------------------
 INSERT INTO `yoneticiler` (`kullanici_adi`, `ad_soyad`, `sifre_hash`, `rol`) VALUES
-  ('admin', 'Pazarlama Direktörü', '$2b$10$L/vO.N8TUovNrhfNwrlub.D8Hw5eAmNGTAjXW204nbIkcvmkmdLma', 'direktor'),
-  ('analist', 'Pazarlama Analisti', '$2b$10$FCJUJgd21cAbu.ZR5OfzieqLisuxK2gs5y1s8iJ8aUMcr/V6o5pSK', 'analist');
+  ('admin', 'Pazarlama Direktörü', '$2b$10$nRgR5sH1AN/SHC0RyOvNh.Nu6vyD94NkVrizQZcwtlvtpiClmFHGu', 'direktor'),
+  ('analist', 'Pazarlama Analisti', '$2b$10$lgFO0lLJwTgkVfdBfi/yjuqH/8J34Svzg2d86dYZM6zWeccQRTjMe', 'analist');
 INSERT INTO `kaynaklar` (`ad`, `url`, `kullanim`) VALUES
   ('T.C. Ticaret Bakanlığı - Türkiye\'de E-Ticaretin Görünümü Raporu 2025 (ETBİS)', 'https://ticaret.gov.tr/duyurular/turkiyede-e-ticaretin-gorunumu-raporu-yayinlandi-12-05-2026', 'Hacim, işlem, il payları, sektörler, ödeme yöntemleri, kargo'),
   ('T.C. Ticaret Bakanlığı - Türkiye\'de e-ticaret hacmi 2025\'te 4,6 trilyon liraya ulaştı', 'https://ticaret.gov.tr/haberler/turkiyede-e-ticaret-hacmi-2025te-4-6-trilyon-liraya-ulasti', 'Genel göstergeler'),
