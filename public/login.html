@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Giriş | Trendyol KDS</title>
+  <link rel="icon" href="/img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="giris-sayfa">
+    <section class="giris-sol">
+      <div class="marka">
+        <span class="marka-ikon"><img src="/img/logo.svg" alt="" width="40" height="40" style="border-radius:12px"></span>
+        Trendyol KDS
+      </div>
+      <div>
+        <div class="giris-baslik">
+          <h1>Türkiye pazarı için veri odaklı karar destek sistemi</h1>
+          <p>Reklam bütçesi, kampanya, lojistik, satıcı ve kategori kararları için ETBİS, BKM ve TÜİK verilerini tek panelde inceleyin.</p>
+        </div>
+        <svg id="girisHarita" viewBox="0 0 800 360" role="img" aria-label="Türkiye haritası"></svg>
+        <div class="giris-istatistik">
+          <div><b>4,57 trilyon ₺</b><span>2025 e-ticaret hacmi (ETBİS)</span></div>
+          <div><b>%52,2</b><span>yıllık büyüme</span></div>
+          <div><b>7,3 trilyon ₺</b><span>internetten kartlı ödeme (BKM)</span></div>
+          <div><b>81 il</b><span>il bazında analiz</span></div>
+        </div>
+      </div>
+      <small style="opacity:.75">Pazarlama Direktörlüğü · Orta vadeli (6-12 ay) planlama</small>
+    </section>
+
+    <section class="giris-sag">
+      <form class="giris-kutu" id="girisFormu" autocomplete="on">
+        <h2>Yönetici Girişi</h2>
+        <p class="alt">Devam etmek için hesabınızla oturum açın.</p>
+        <div class="hata-kutu" id="hata"></div>
+        <div class="alan">
+          <label for="kullaniciAdi">Kullanıcı adı</label>
+          <input id="kullaniciAdi" name="kullaniciAdi" required autocomplete="username" placeholder="admin">
+        </div>
+        <div class="alan">
+          <label for="sifre">Şifre</label>
+          <input id="sifre" name="sifre" type="password" required autocomplete="current-password" placeholder="••••••••">
+        </div>
+        <button class="btn tam" type="submit" id="girisBtn">Giriş yap</button>
+        <div class="ipucu">Demo hesabı: <b>admin</b> / <b>Trendyol2026!</b> (README'de diğer hesaplar)</div>
+      </form>
+    </section>
+  </main>
+
+  <script src="/js/harita.js"></script>
+  <script>
+    // Arka plandaki Türkiye haritası
+    fetch('/data/turkiye-iller.geojson').then((r) => r.json()).then((geo) => {
+      Harita.ciz(document.getElementById('girisHarita'), geo, { isaretler: true });
+    });
+
+    const form = document.getElementById('girisFormu');
+    const hata = document.getElementById('hata');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hata.style.display = 'none';
+      const btn = document.getElementById('girisBtn');
+      btn.disabled = true; btn.textContent = 'Kontrol ediliyor…';
+      try {
+        const r = await fetch('/auth/giris', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kullaniciAdi: form.kullaniciAdi.value.trim(), sifre: form.sifre.value }),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.hata || 'Giriş başarısız.');
+        location.href = '/';
+      } catch (err) {
+        hata.textContent = err.message; hata.style.display = 'block';
+        btn.disabled = false; btn.textContent = 'Giriş yap';
+      }
+    });
+  </script>
+</body>
+</html>
