@@ -7,12 +7,12 @@
 -- veri_turu: 'resmi'  = kaynakta doğrudan yayımlanan değer
 --            'tahmin' = resmi verilerden şeffaf kurallarla türetilmiş değer
 --
--- Tablolar (11)                         Görünümler (3)
+-- Tablolar (10)                         Görünümler (3)
 --   yoneticiler     : giriş               v_il_ozet       : il + bölge + göstergeler
 --   bolgeler, iller : coğrafya            v_bolge_ozet    : 7 bölgenin özeti
 --   il_gostergeler  : il bazında veri     v_kategori_matris: kategori net katkısı
 --   yillik_eticaret, aylik_talep_endeksi, odeme_yontemleri, kampanya_donemleri
---   kategoriler, kategori_sezon, karar_kayitlari, kaynaklar
+--   kategoriler, kategori_sezon, kaynaklar
 -- =====================================================================
 
 SET NAMES utf8mb4;
@@ -99,14 +99,13 @@ CREATE TABLE odeme_yontemleri (
   pay DECIMAL(5,1) NOT NULL
 ) ENGINE=InnoDB;
 
--- 8) Kampanya ve özel dönemler, önerilen ödeme seçeneği
+-- 8) Kampanya ve özel dönemler
 CREATE TABLE kampanya_donemleri (
   id INT AUTO_INCREMENT PRIMARY KEY,
   ad VARCHAR(80) NOT NULL,
   tur ENUM('kampanya','bayram','ozel_gun','sezon') NOT NULL,
   baslangic DATE NOT NULL,
   bitis DATE NOT NULL,
-  odeme_onerisi VARCHAR(120) NOT NULL,
   aciklama VARCHAR(255) NULL
 ) ENGINE=InnoDB;
 
@@ -130,19 +129,7 @@ CREATE TABLE kategori_sezon (
   FOREIGN KEY (kategori_id) REFERENCES kategoriler(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- 11) Yöneticinin kaydettiği kararlar (KDS çıktısı)
-CREATE TABLE karar_kayitlari (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  yonetici_id INT NOT NULL,
-  soru ENUM('S1','S2','S3','S4','S5') NOT NULL,
-  baslik VARCHAR(150) NOT NULL,
-  detay VARCHAR(500) NULL,
-  parametreler JSON NULL,
-  olusturma_tarihi TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (yonetici_id) REFERENCES yoneticiler(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
-
--- 12) Veri kaynakları
+-- 11) Veri kaynakları
 CREATE TABLE kaynaklar (
   id INT AUTO_INCREMENT PRIMARY KEY,
   ad VARCHAR(255) NOT NULL,
@@ -154,8 +141,8 @@ CREATE TABLE kaynaklar (
 -- VERİLER
 -- ---------------------------------------------------------------------
 INSERT INTO `yoneticiler` (`kullanici_adi`, `ad_soyad`, `sifre_hash`, `rol`) VALUES
-  ('admin', 'Pazarlama Direktörü', '$2b$10$.XxAjAxq.rx1tyiev0LFEus6PmCBrzU6x9IeWS/z8g4Do2uHHZemy', 'direktor'),
-  ('analist', 'Pazarlama Analisti', '$2b$10$N.W6zeGcrYHVzk0KAlWbhOrcUGc7zYbEk0jh76QCDkYiLpudmNRm.', 'analist');
+  ('admin', 'Pazarlama Direktörü', '$2b$10$0ryPZUDoPUhtoNEXusmEUeOtNVIucGT2IZ5anJxFXnJmyhq1Dxwc.', 'direktor'),
+  ('analist', 'Pazarlama Analisti', '$2b$10$Lqcll0rkJAzyoxKtKNJdBOd.VG1DtmS6wP65k3KohV7TiJe1hFUgC', 'analist');
 INSERT INTO `bolgeler` (`id`, `ad`, `favori_urun`, `favori_kategori`) VALUES
   (1, 'Marmara', 'Elbise', 'Giyim, Ayakkabı & Aksesuar'),
   (2, 'Ege', 'Elbise', 'Giyim, Ayakkabı & Aksesuar'),
@@ -366,20 +353,20 @@ INSERT INTO `odeme_yontemleri` (`ad`, `pay`) VALUES
   ('Havale / EFT', 29.2),
   ('Kapıda ödeme', 3.5),
   ('Diğer (cüzdan, BNPL vb.)', 4.8);
-INSERT INTO `kampanya_donemleri` (`ad`, `tur`, `baslangic`, `bitis`, `odeme_onerisi`, `aciklama`) VALUES
-  ('Ramazan 2025', 'ozel_gun', '2025-03-01', '2025-03-29', 'Kredi kartına 3-6 taksit + sepette ek indirim', 'BKM endeksi Mart 2025: 4146.4 (Şubat: 3602.0, +%15.1)'),
-  ('Ramazan Bayramı 2025', 'bayram', '2025-03-30', '2025-04-01', 'Peşin fiyatına 3 taksit + dijital cüzdan indirimi', NULL),
-  ('Kurban Bayramı 2025', 'bayram', '2025-06-06', '2025-06-09', 'Peşin fiyatına 3 taksit + dijital cüzdan indirimi', NULL),
-  ('Yaz Sezonu / Tatil 2025', 'sezon', '2025-06-15', '2025-08-31', 'Alışveriş kredisi (vade farksız 4 taksit) + havale/EFT indirimi', 'BKM endeksi Temmuz 2025: 5117.7 (yılın zirvesi, Eylül hariç)'),
-  ('Okula Dönüş 2025', 'sezon', '2025-08-25', '2025-09-15', 'Alışveriş kredisi (vade farksız 4 taksit) + havale/EFT indirimi', 'Okullar 8 Eylül 2025'),
-  ('Sonbahar-Kış Sezon Geçişi 2025', 'sezon', '2025-09-15', '2025-10-31', 'Alışveriş kredisi (vade farksız 4 taksit) + havale/EFT indirimi', NULL),
-  ('Efsane Kasım 2025', 'kampanya', '2025-11-01', '2025-11-30', 'Kredi kartına 6-12 taksit + banka iş birlikli bonus', 'Kasım 2025 e-ticaret +%41.5; 11.11 günlük pay %0.79 (yılın zirvesi)'),
-  ('Siber Pazartesi 2025', 'kampanya', '2025-12-01', '2025-12-01', 'Kredi kartına 6-12 taksit + banka iş birlikli bonus', 'Günlük pay %0.47'),
-  ('Yılbaşı 2026', 'ozel_gun', '2025-12-15', '2025-12-31', 'Kredi kartına 3-6 taksit + sepette ek indirim', 'Aralık 2025 internet kartlı ödeme 760.4 milyar TL'),
-  ('Ramazan 2027', 'ozel_gun', '2027-02-08', '2027-03-09', 'Kredi kartına 3-6 taksit + sepette ek indirim', 'Tarih yaklaşık (Diyanet takvimi ile teyit edin)'),
-  ('Ramazan Bayramı 2027', 'bayram', '2027-03-10', '2027-03-12', 'Peşin fiyatına 3 taksit + dijital cüzdan indirimi', 'Tarih yaklaşık'),
-  ('Kurban Bayramı 2027', 'bayram', '2027-05-16', '2027-05-19', 'Peşin fiyatına 3 taksit + dijital cüzdan indirimi', 'Tarih yaklaşık'),
-  ('İlkbahar-Yaz Sezon Geçişi 2027', 'sezon', '2027-03-15', '2027-04-30', 'Alışveriş kredisi (vade farksız 4 taksit) + havale/EFT indirimi', NULL);
+INSERT INTO `kampanya_donemleri` (`ad`, `tur`, `baslangic`, `bitis`, `aciklama`) VALUES
+  ('Ramazan 2025', 'ozel_gun', '2025-03-01', '2025-03-29', 'BKM endeksi Mart 2025: 4146.4 (Şubat: 3602.0, +%15.1)'),
+  ('Ramazan Bayramı 2025', 'bayram', '2025-03-30', '2025-04-01', NULL),
+  ('Kurban Bayramı 2025', 'bayram', '2025-06-06', '2025-06-09', NULL),
+  ('Yaz Sezonu / Tatil 2025', 'sezon', '2025-06-15', '2025-08-31', 'BKM endeksi Temmuz 2025: 5117.7 (yılın zirvesi, Eylül hariç)'),
+  ('Okula Dönüş 2025', 'sezon', '2025-08-25', '2025-09-15', 'Okullar 8 Eylül 2025'),
+  ('Sonbahar-Kış Sezon Geçişi 2025', 'sezon', '2025-09-15', '2025-10-31', NULL),
+  ('Efsane Kasım 2025', 'kampanya', '2025-11-01', '2025-11-30', 'Kasım 2025 e-ticaret +%41.5; 11.11 günlük pay %0.79 (yılın zirvesi)'),
+  ('Siber Pazartesi 2025', 'kampanya', '2025-12-01', '2025-12-01', 'Günlük pay %0.47'),
+  ('Yılbaşı 2026', 'ozel_gun', '2025-12-15', '2025-12-31', 'Aralık 2025 internet kartlı ödeme 760.4 milyar TL'),
+  ('Ramazan 2027', 'ozel_gun', '2027-02-08', '2027-03-09', 'Tarih yaklaşık (Diyanet takvimi ile teyit edin)'),
+  ('Ramazan Bayramı 2027', 'bayram', '2027-03-10', '2027-03-12', 'Tarih yaklaşık'),
+  ('Kurban Bayramı 2027', 'bayram', '2027-05-16', '2027-05-19', 'Tarih yaklaşık'),
+  ('İlkbahar-Yaz Sezon Geçişi 2027', 'sezon', '2027-03-15', '2027-04-30', NULL);
 INSERT INTO `kategoriler` (`ad`, `hacim_milyar_tl`, `iade_orani`, `komisyon_orani`, `buyume_orani`, `veri_turu`) VALUES
   ('Giyim, Ayakkabı & Aksesuar', 428.7, 21.6, 21, 46, 'resmi'),
   ('Elektronik', 304.34, 12, 8, 44, 'resmi'),

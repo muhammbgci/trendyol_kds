@@ -59,120 +59,86 @@
     <section class="bolum aktif" id="ozet">
       <div class="ust-bar"><div>
         <h1>Genel Bakış</h1>
-        <p>Trendyol Türkiye pazarı · 5 karar sorusu ve sistemin önerdiği cevaplar (6-12 ay vade)</p>
+        <p>Trendyol Türkiye pazarı · 5 karar sorusu için öne çıkan veriler (ETBİS, BKM, TÜİK)</p>
       </div></div>
       <div class="izgara k4" id="ozetKpi"></div>
-      <div class="izgara k5" id="ozetCevaplar"></div>
+      <div class="izgara k5" id="ozetSorular"></div>
       <div class="izgara k32">
         <div class="kart"><h3>Türkiye e-ticaret hacmi</h3><p class="kart-alt">Milyar ₺ · ETBİS</p><div class="grafik-kutu"><canvas id="gYillik"></canvas></div></div>
         <div class="kart"><h3>Bölgelere göre pazar payı</h3><p class="kart-alt">E-ticaret hacmindeki pay (%) · etikette yıllık büyüme</p><div class="grafik-kutu"><canvas id="gBolge"></canvas></div></div>
-      </div>
-      <div class="kart">
-        <div class="kart-ust"><div><h3>Kaydedilen kararlar</h3><p class="kart-alt">Karar ekranlarında “Kararı kaydet” ile veritabanına yazılan kararlar</p></div></div>
-        <ul class="karar-liste" id="kararListe"></ul>
       </div>
     </section>
 
     <!-- ================= S1 BÜTÇE ================= -->
     <section class="bolum" id="butce">
-      <div class="ust-bar"><div><h1>Reklam Bütçesi</h1><p>Pazarlama ve reklam bütçesinin büyükşehirler ile Anadolu illeri arasında dağılımı</p></div></div>
-      <div class="karar-kutu">
-        <p class="soru-metni"><b>S1.</b> İstanbul, Ankara ve İzmir gibi büyükşehirler ile yükselişteki Anadolu illerine reklam bütçesi hangi oranlarda dağıtılmalı?</p>
-        <p class="oneri" id="butceKarar"></p>
-        <button class="btn" data-kaydet="S1">Kararı kaydet</button>
-      </div>
-      <div class="kart">
-        <div class="kontroller">
-          <div class="kontrol"><label for="butceToplam">Toplam bütçe (milyon ₺)</label><input type="number" id="butceToplam" value="500" min="10" step="10"></div>
-          <div class="kontrol kaydirici">
-            <label for="butceOdak">Büyüme odaklılık: <span class="kaydirici-deger" id="butceOdakDeger">%50</span></label>
-            <input type="range" id="butceOdak" min="0" max="100" step="5" value="50">
-            <div class="kaydirici-uc"><span>Bugünkü satışa göre dağıt</span><span>Büyüme ve nüfus potansiyeline göre dağıt</span></div>
-          </div>
-        </div>
-      </div>
+      <div class="ust-bar"><div><h1>Reklam Bütçesi</h1><p>Büyükşehirler ile Anadolu illerinin pazar büyüklüğü, büyümesi ve potansiyeli</p></div></div>
+      <div class="soru-kutu"><span class="no">S1</span><p>İstanbul, Ankara ve İzmir gibi büyükşehirler ile yükselişteki Anadolu illerine reklam bütçesi hangi oranlarda dağıtılmalı?</p></div>
       <div class="izgara k3" id="butceKpi"></div>
       <div class="kart">
-        <h3>İl bazında bütçe kararı</h3><p class="kart-alt">Önerilen bütçe payı ilin satış payından en az %15 yüksekse “Artır”, en az %10 düşükse “Azalt”. Bir ile tıklayın.</p>
-        <div class="harita-duzen"><div><svg class="harita" id="butceHarita" role="img" aria-label="Bütçe kararı haritası"></svg>
-          <div class="lejant"><span><i style="background:#f27a1a"></i>Artır</span><span><i style="background:#cfd3dc"></i>Koru</span><span><i style="background:#257de0"></i>Azalt</span></div></div>
+        <div class="kart-ust"><div><h3 id="pazarHaritaBaslik">İllere göre yıllık büyüme</h3><p class="kart-alt">Koyu renk = daha yüksek değer. Bir ile tıklayın.</p></div>
+          <div class="secici" id="pazarSecici"><button class="aktif" data-olcu="buyume_orani">Büyüme</button><button data-olcu="kisi_basi_tl">Kişi başı harcama</button><button data-olcu="pazar_payi">Satış payı</button></div></div>
+        <div class="harita-duzen"><div><svg class="harita" id="butceHarita" role="img" aria-label="İl haritası"></svg><div class="lejant" id="butceLejant"></div></div>
           <div class="il-kart" id="butceIl"><div class="bos">Haritadan bir il seçin</div></div>
         </div>
       </div>
       <div class="izgara k2">
-        <div class="kart"><h3>Bölgelere göre: satış payı ve önerilen bütçe</h3><p class="kart-alt">% · turuncu çubuk gri çubuktan uzunsa bölgeye yatırım artıyor</p><div class="grafik-kutu yuksek"><canvas id="gButceBolge"></canvas></div></div>
-        <div class="kart"><h3>Bütçesi en çok artırılacak 10 il</h3><p class="kart-alt">Ek bütçe = önerilen bütçe − satış payına göre verilecek bütçe</p><div class="tablo-kap"><table id="butceTablo"></table></div></div>
+        <div class="kart"><h3>Bölgelere göre satış payı ve nüfus payı</h3><p class="kart-alt">% · nüfus payı satış payından büyükse bölgede henüz kullanılmayan talep var</p><div class="grafik-kutu yuksek"><canvas id="gPazarBolge"></canvas></div></div>
+        <div class="kart"><h3>En hızlı büyüyen 10 il</h3><p class="kart-alt">Büyükşehirler hariç, satış payı en az %0,5 olan iller · ek hacim = bugünkü hacim × büyüme (gelecek yıl beklenen artış)</p><div class="tablo-kap"><table id="butceTablo"></table></div></div>
       </div>
     </section>
 
     <!-- ================= S2 KAMPANYA ================= -->
     <section class="bolum" id="kampanya">
-      <div class="ust-bar"><div><h1>Kampanya &amp; Ödeme</h1><p>Efsane Kasım, Ramazan ve sezon geçişlerine göre kampanya takvimi ve ödeme seçenekleri</p></div></div>
-      <div class="karar-kutu">
-        <p class="soru-metni"><b>S2.</b> Alışveriş sıklığına göre kampanya takvimi ve ödeme seçenekleri (taksit, alışveriş kredisi, dijital cüzdan) nasıl düzenlenmeli?</p>
-        <p class="oneri" id="kampanyaKarar"></p>
-        <button class="btn" data-kaydet="S2">Kararı kaydet</button>
-      </div>
+      <div class="ust-bar"><div><h1>Kampanya &amp; Ödeme</h1><p>Aylara göre e-ticaret talebi, özel dönemler ve ödeme alışkanlıkları</p></div></div>
+      <div class="soru-kutu"><span class="no">S2</span><p>Efsane Kasım, Ramazan ve sezon geçişlerindeki alışveriş sıklığına göre kampanya takvimi ve ödeme seçenekleri (taksit, alışveriş kredisi, dijital cüzdan) nasıl düzenlenmeli?</p></div>
       <div class="izgara k3" id="kampanyaKpi"></div>
       <div class="izgara k32">
-        <div class="kart"><h3>Aylara göre e-ticaret talebi</h3><p class="kart-alt">1,00 = ortalama ay · turuncu aylar kampanya için en uygun dönem (BKM + ETBİS)</p><div class="grafik-kutu"><canvas id="gMevsim"></canvas></div></div>
+        <div class="kart"><h3>Aylara göre e-ticaret talebi</h3><p class="kart-alt">1,00 = ortalama ay · turuncu = ortalamanın %5'ten fazla üstü (BKM kartlı ödeme endeksi × ETBİS aylık e-ticaret payı)</p><div class="grafik-kutu"><canvas id="gMevsim"></canvas></div></div>
         <div class="kart"><h3>Ödeme yöntemleri</h3><p class="kart-alt">E-ticaret hacmindeki pay (%) · ETBİS 2025</p><div class="grafik-kutu"><canvas id="gOdeme"></canvas></div></div>
       </div>
-      <div class="kart"><h3>Önümüzdeki 12 ayın kampanya takvimi</h3><p class="kart-alt">Hazırlık, dönem başlangıcından 45 gün önce başlar</p><div class="tablo-kap"><table id="kampanyaTablo"></table></div></div>
+      <div class="kart"><h3>Önümüzdeki 12 ayın özel dönemleri</h3><p class="kart-alt">Ay talebi: dönemin başladığı ayın talep katsayısı · kategori: o ay sezon katsayısı en yüksek kategori</p><div class="tablo-kap"><table id="kampanyaTablo"></table></div></div>
     </section>
 
     <!-- ================= S3 LOJİSTİK ================= -->
     <section class="bolum" id="lojistik">
-      <div class="ust-bar"><div><h1>Lojistik &amp; Gel-Al</h1><p>Teslim süresinin uzadığı bölgeler ve Trendyol Express / Gel-Al yaygınlaştırma önceliği</p></div></div>
-      <div class="karar-kutu">
-        <p class="soru-metni"><b>S3.</b> Teslim süresinin uzadığı ve kargo maliyetinin arttığı bölgeler hangileri? Express ve Gel-Al noktaları hangi illerde yaygınlaştırılmalı?</p>
-        <p class="oneri" id="lojistikKarar"></p>
-        <button class="btn" data-kaydet="S3">Kararı kaydet</button>
-      </div>
+      <div class="ust-bar"><div><h1>Lojistik &amp; Gel-Al</h1><p>Teslim süresi, kargo maliyeti ve Gel-Al teslimat noktası yoğunluğu</p></div></div>
+      <div class="soru-kutu"><span class="no">S3</span><p>Teslimat sürelerinin uzadığı ve kargo maliyetlerinin arttığı bölgeler hangileri? Trendyol Express ve Gel-Al noktaları hangi illerde yaygınlaştırılmalı?</p></div>
       <div class="izgara k3" id="lojistikKpi"></div>
       <div class="kart">
-        <h3>Ortalama teslim süresi</h3><p class="kart-alt">Saat · koyu renk = daha uzun teslimat. Bir ile tıklayın.</p>
-        <div class="harita-duzen"><div><svg class="harita" id="lojHarita" role="img" aria-label="Teslim süresi haritası"></svg>
-          <div class="lejant" id="lojLejant"></div></div>
+        <div class="kart-ust"><div><h3 id="lojHaritaBaslik">İllere göre ortalama teslim süresi</h3><p class="kart-alt">Koyu renk = daha yüksek değer. Bir ile tıklayın.</p></div>
+          <div class="secici" id="lojSecici"><button class="aktif" data-olcu="ort_teslim_saat">Teslim süresi</button><button data-olcu="kargo_maliyet_endeksi">Kargo maliyeti</button><button data-olcu="gelal_100bin">Gel-Al yoğunluğu</button></div></div>
+        <div class="harita-duzen"><div><svg class="harita" id="lojHarita" role="img" aria-label="Lojistik haritası"></svg><div class="lejant" id="lojLejant"></div></div>
           <div class="il-kart" id="lojIl"><div class="bos">Haritadan bir il seçin</div></div>
         </div>
       </div>
       <div class="izgara k2">
-        <div class="kart"><h3>Bölgelere göre teslim süresi</h3><p class="kart-alt">Saat · turuncu = Türkiye ortalamasından yavaş · etikette önerilen ek Gel-Al noktası</p><div class="grafik-kutu yuksek"><canvas id="gLojistik"></canvas></div></div>
-        <div class="kart"><h3>Yatırım önceliği en yüksek 10 il</h3><p class="kart-alt">Skor (0-100) = 0,4 teslim süresi + 0,3 Gel-Al eksikliği + 0,3 büyüme · ek Gel-Al = TR ortalama yoğunluğa ulaşmak için</p><div class="tablo-kap"><table id="lojistikTablo"></table></div></div>
+        <div class="kart"><h3>Bölgelere göre teslim süresi</h3><p class="kart-alt">Saat · turuncu = Türkiye ortalamasından (42,2 sa) yavaş · etikette 100 bin kişiye düşen Gel-Al noktası</p><div class="grafik-kutu yuksek"><canvas id="gLojistik"></canvas></div></div>
+        <div class="kart"><h3>Teslimatı en uzun 10 il</h3><p class="kart-alt">Kargo: maliyet endeksi (İstanbul = 100) · Gel-Al: 100 bin kişiye düşen nokta (Türkiye <span id="trYogunluk"></span>) · Dolap: akıllı teslimat dolabı</p><div class="tablo-kap"><table id="lojistikTablo"></table></div></div>
       </div>
     </section>
 
     <!-- ================= S4 SATICI ================= -->
     <section class="bolum" id="satici">
-      <div class="ust-bar"><div><h1>Satıcı &amp; Komisyon</h1><p>Üretim gücü yüksek ama platformda satıcısı az olan iller ve komisyon teşviki</p></div></div>
-      <div class="karar-kutu">
-        <p class="soru-metni"><b>S4.</b> Üretim potansiyeli yüksek olmasına rağmen satıcı sayısı düşük kalan iller hangileri? Hangi bölgelerde komisyon indirimi uygulanmalı?</p>
-        <p class="oneri" id="saticiKarar"></p>
-        <button class="btn" data-kaydet="S4">Kararı kaydet</button>
-      </div>
+      <div class="ust-bar"><div><h1>Satıcı &amp; Komisyon</h1><p>İllerin üretim gücü (ihracat) ile platformdaki satıcı sayısının karşılaştırması</p></div></div>
+      <div class="soru-kutu"><span class="no">S4</span><p>Üretim potansiyeli yüksek olmasına rağmen platformdaki satıcı sayısı düşük kalan Anadolu illeri hangileri? Hangi bölgelerde komisyon indirimi ve teşvik uygulanmalı?</p></div>
       <div class="izgara k3" id="saticiKpi"></div>
       <div class="izgara k32">
-        <div class="kart"><h3>Üretim payı ve satıcı payı</h3><p class="kart-alt">Teşvik önerilen iller · % · üretim (ihracat) payı satıcı payından büyükse platformda satıcı eksik</p><div class="grafik-kutu yuksek"><canvas id="gSatici"></canvas></div></div>
+        <div class="kart"><h3>Üretim payı ve satıcı payı</h3><p class="kart-alt">% · üretim payının satıcı payına oranı en yüksek 10 il · etikette oran</p><div class="grafik-kutu yuksek"><canvas id="gSatici"></canvas></div></div>
         <div class="kart"><h3>Satıcıların bölgesel dağılımı</h3><p class="kart-alt">Trendyol'daki 250 bin iş ortağı · %</p><div class="grafik-kutu yuksek"><canvas id="gSaticiBolge"></canvas></div></div>
       </div>
-      <div class="kart"><h3>Komisyon indirimi önerilen iller</h3><p class="kart-alt">Açık = üretim payı ÷ satıcı payı · İstanbul, Ankara, İzmir kapsam dışı</p><div class="tablo-kap"><table id="saticiTablo"></table></div></div>
+      <div class="kart"><h3>Üretim gücüne göre satıcısı az iller</h3><p class="kart-alt">Oran = üretim (ihracat) payı ÷ satıcı payı · 1'den büyükse il, üretimine göre platformda az temsil ediliyor · üretim payı %0,5'in altındaki iller hariç</p><div class="tablo-kap"><table id="saticiTablo"></table></div></div>
     </section>
 
     <!-- ================= S5 KATEGORİ ================= -->
     <section class="bolum" id="kategori">
-      <div class="ust-bar"><div><h1>Kategori &amp; Stok</h1><p>Talebi ve kârlılığı en yüksek kategoriler ile önümüzdeki 6 ayın stok önceliği</p></div></div>
-      <div class="karar-kutu">
-        <p class="soru-metni"><b>S5.</b> Talebi ve kârlılığı en yüksek kategoriler hangileri? Önümüzdeki dönemde hangi ürün gruplarının stoğuna ağırlık verilmeli?</p>
-        <p class="oneri" id="kategoriKarar"></p>
-        <button class="btn" data-kaydet="S5">Kararı kaydet</button>
-      </div>
+      <div class="ust-bar"><div><h1>Kategori &amp; Stok</h1><p>Kategorilerin hacmi, büyümesi, kârlılığı ve önümüzdeki aylardaki sezon etkisi</p></div></div>
+      <div class="soru-kutu"><span class="no">S5</span><p>Türkiye pazarında talebi ve kârlılığı en yüksek kategoriler hangileri? Önümüzdeki dönemde hangi ürün gruplarının stoğuna ağırlık verilmeli?</p></div>
       <div class="izgara k3" id="kategoriKpi"></div>
       <div class="izgara k32">
-        <div class="kart"><h3>Kategori önceliklendirme matrisi</h3><p class="kart-alt">Yatay: yıllık büyüme (%) · dikey: net katkı (satışın % kaçı platforma kalır) · daire büyüklüğü: hacim</p><div class="grafik-kutu yuksek"><canvas id="gMatris"></canvas></div></div>
-        <div class="kart"><h3>Stok önerisi</h3><p class="kart-alt" id="stokAlt">Önümüzdeki 6 ayda talep payındaki değişim (%)</p><div class="grafik-kutu yuksek"><canvas id="gStok"></canvas></div></div>
+        <div class="kart"><h3>Kategori matrisi: büyüme ve net katkı</h3><p class="kart-alt">Yatay: yıllık büyüme (%) · dikey: net katkı (100 ₺ satıştan platforma kalan) · daire: hacim · kesikli çizgiler medyan</p><div class="grafik-kutu yuksek"><canvas id="gMatris"></canvas></div></div>
+        <div class="kart"><h3>Sezon etkisi</h3><p class="kart-alt" id="stokAlt">Önümüzdeki 6 ayda talep payının bugünkü paya göre değişimi (%)</p><div class="grafik-kutu yuksek"><canvas id="gStok"></canvas></div></div>
       </div>
-      <div class="kart"><h3>Kategori karar tablosu</h3><p class="kart-alt">Öncelik skoru = 0,35 hacim + 0,35 büyüme + 0,30 net katkı · <span class="t-rozet">t</span> tahmini değer</p><div class="tablo-kap"><table id="kategoriTablo"></table></div></div>
+      <div class="kart"><h3>Kategori verileri</h3><p class="kart-alt">Net katkı = komisyon × (1 − iade oranı) · <span class="t-rozet">t</span> tahmini değer</p><div class="tablo-kap"><table id="kategoriTablo"></table></div></div>
     </section>
   </main>
 </div>

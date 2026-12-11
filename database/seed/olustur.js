@@ -133,14 +133,6 @@ const yoneticiler = [
   ['analist', 'Pazarlama Analisti', bcrypt.hashSync('Analist2026!', 10), 'analist'],
 ];
 
-// Dönem türüne göre ödeme seçeneği önerisi (ETBİS 2025 ödeme payları ve BKM kart verilerine dayanır)
-const ODEME_ONERISI = {
-  kampanya: 'Kredi kartına 6-12 taksit + banka iş birlikli bonus',
-  bayram: 'Peşin fiyatına 3 taksit + dijital cüzdan indirimi',
-  ozel_gun: 'Kredi kartına 3-6 taksit + sepette ek indirim',
-  sezon: 'Alışveriş kredisi (vade farksız 4 taksit) + havale/EFT indirimi',
-};
-
 let sql = `-- =====================================================================
 -- Trendyol Türkiye Pazarı İçin Veri Odaklı E-Ticaret Karar Destek Sistemi
 -- Veritabanı: trendyol_kds   (MySQL 8.0+ / MariaDB 10.5+)
@@ -150,12 +142,12 @@ let sql = `-- ==================================================================
 -- veri_turu: 'resmi'  = kaynakta doğrudan yayımlanan değer
 --            'tahmin' = resmi verilerden şeffaf kurallarla türetilmiş değer
 --
--- Tablolar (11)                         Görünümler (3)
+-- Tablolar (10)                         Görünümler (3)
 --   yoneticiler     : giriş               v_il_ozet       : il + bölge + göstergeler
 --   bolgeler, iller : coğrafya            v_bolge_ozet    : 7 bölgenin özeti
 --   il_gostergeler  : il bazında veri     v_kategori_matris: kategori net katkısı
 --   yillik_eticaret, aylik_talep_endeksi, odeme_yontemleri, kampanya_donemleri
---   kategoriler, kategori_sezon, karar_kayitlari, kaynaklar
+--   kategoriler, kategori_sezon, kaynaklar
 -- =====================================================================
 
 SET NAMES utf8mb4;
@@ -242,14 +234,13 @@ CREATE TABLE odeme_yontemleri (
   pay DECIMAL(5,1) NOT NULL
 ) ENGINE=InnoDB;
 
--- 8) Kampanya ve özel dönemler, önerilen ödeme seçeneği
+-- 8) Kampanya ve özel dönemler
 CREATE TABLE kampanya_donemleri (
   id INT AUTO_INCREMENT PRIMARY KEY,
   ad VARCHAR(80) NOT NULL,
   tur ENUM('kampanya','bayram','ozel_gun','sezon') NOT NULL,
   baslangic DATE NOT NULL,
   bitis DATE NOT NULL,
-  odeme_onerisi VARCHAR(120) NOT NULL,
   aciklama VARCHAR(255) NULL
 ) ENGINE=InnoDB;
 
@@ -273,19 +264,7 @@ CREATE TABLE kategori_sezon (
   FOREIGN KEY (kategori_id) REFERENCES kategoriler(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- 11) Yöneticinin kaydettiği kararlar (KDS çıktısı)
-CREATE TABLE karar_kayitlari (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  yonetici_id INT NOT NULL,
-  soru ENUM('S1','S2','S3','S4','S5') NOT NULL,
-  baslik VARCHAR(150) NOT NULL,
-  detay VARCHAR(500) NULL,
-  parametreler JSON NULL,
-  olusturma_tarihi TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (yonetici_id) REFERENCES yoneticiler(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
-
--- 12) Veri kaynakları
+-- 11) Veri kaynakları
 CREATE TABLE kaynaklar (
   id INT AUTO_INCREMENT PRIMARY KEY,
   ad VARCHAR(255) NOT NULL,
@@ -311,8 +290,8 @@ const aylik = [];
 [2024, 2025].forEach((y) => K.bkmReelEndeks[y].forEach((v, m) => aylik.push([y, m + 1, v, y === 2025 ? K.aylikEticaretPayi2025[m] : null])));
 sql += insert('aylik_talep_endeksi', ['yil', 'ay', 'bkm_reel_endeks', 'eticaret_payi'], aylik);
 sql += insert('odeme_yontemleri', ['ad', 'pay'], K.odemeYontemleri);
-sql += insert('kampanya_donemleri', ['ad', 'tur', 'baslangic', 'bitis', 'odeme_onerisi', 'aciklama'],
-  K.kampanyalar.map(([ad, tur, b, s, ac]) => [ad, tur, b, s, ODEME_ONERISI[tur], ac || null]));
+sql += insert('kampanya_donemleri', ['ad', 'tur', 'baslangic', 'bitis', 'aciklama'],
+  K.kampanyalar.map(([ad, tur, b, s, ac]) => [ad, tur, b, s, ac || null]));
 sql += insert('kategoriler', ['ad', 'hacim_milyar_tl', 'iade_orani', 'komisyon_orani', 'buyume_orani', 'veri_turu'],
   K.kategoriler.map(([ad, h, hr, , iade, , kom, buy]) => [ad, h, iade, kom, buy, hr ? 'resmi' : 'tahmin']));
 const sezon = [];

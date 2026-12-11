@@ -7,26 +7,26 @@ Trendyol'un Türkiye pazarındaki pazarlama, kampanya ve kategori kararlarını 
 
 ![Genel Bakış](docs/ekran-goruntuleri/genel-bakis.jpg)
 
-## Tasarım ilkesi: bir soru, bir karar
+## Tasarım ilkesi: veri sunar, kararı yönetici verir
 
-Panel, proje formundaki **5 karar sorusuna** göre kurulmuştur. Her soru kendi ekranındadır ve her ekran aynı sırayla okunur:
+Panel, proje formundaki **5 karar sorusuna** göre kurulmuştur. Sistem öneri üretmez veya karar planlamaz; her soru için gereken verileri sade bir düzende sunar, yorum ve karar yöneticiye bırakılır. Her ekran aynı sırayla okunur:
 
-1. **Soru** ve sistemin verdiği **karar önerisi** (tek cümle)
+1. **Karar sorusu**
 2. **3 gösterge** (KPI)
-3. **2 grafik** (harita veya karşılaştırma)
-4. **Kısa karar tablosu** (ilk 10 il / kategori)
+3. **Harita veya karşılaştırma grafikleri**
+4. **Kısa veri tablosu** (ilk 10 il / kategori)
 
-**Genel Bakış** ekranı 5 sorunun cevabını tek sayfada toplar. Her ekrandaki **Kararı kaydet** düğmesi öneriyi veritabanına (`karar_kayitlari`) yazar; kaydedilen kararlar Genel Bakış'ta listelenir.
+**Genel Bakış** ekranı her soru için öne çıkan verileri tek sayfada toplar.
 
-| # | Karar sorusu | Ekran | Karar önerisi nasıl çıkıyor? |
+| # | Karar sorusu | Ekran | Sunulan veriler |
 |---|---|---|---|
-| S1 | Reklam bütçesi büyükşehirler (İstanbul, Ankara, İzmir) ile Anadolu illeri arasında hangi oranda dağıtılmalı? | **Reklam Bütçesi** | Toplam bütçe ve "büyüme odaklılık" kaydırıcısı → büyükşehir / Anadolu oranı, il bazında Artır-Koru-Azalt haritası |
-| S2 | Efsane Kasım, Ramazan ve sezon geçişlerinde kampanya takvimi ve ödeme seçenekleri nasıl olmalı? | **Kampanya & Ödeme** | Aylık talep katsayısı, ödeme yöntemleri, 12 aylık takvim (hazırlık tarihi, öne çıkan kategori, ödeme önerisi) |
-| S3 | Teslim süresi uzun bölgeler hangileri? Express ve Gel-Al nerede yaygınlaşmalı? | **Lojistik & Gel-Al** | Teslim süresi haritası, bölge karşılaştırması, öncelikli 10 il ve önerilen yeni Gel-Al noktası |
-| S4 | Üretimi güçlü ama satıcısı az iller hangileri? Komisyon indirimi nerede uygulanmalı? | **Satıcı & Komisyon** | Üretim (ihracat) payı ÷ satıcı payı → 1-3 puan komisyon indirimi |
-| S5 | Talebi ve kârlılığı yüksek kategoriler hangileri? Hangi stoğa ağırlık verilmeli? | **Kategori & Stok** | Büyüme × net katkı matrisi ve önümüzdeki 6 ayın stok önerisi |
+| S1 | Reklam bütçesi büyükşehirler (İstanbul, Ankara, İzmir) ile Anadolu illeri arasında hangi oranda dağıtılmalı? | **Reklam Bütçesi** | Büyükşehir / diğer 78 il satış payı, nüfus payı, büyüme, kişi başı harcama; büyüme / kişi başı harcama / satış payı haritası; bölgelere göre satış ve nüfus payı; en hızlı büyüyen 10 il |
+| S2 | Efsane Kasım, Ramazan ve sezon geçişlerinde kampanya takvimi ve ödeme seçenekleri nasıl olmalı? | **Kampanya & Ödeme** | Aylık e-ticaret talep katsayısı, ödeme yöntemleri payları, önümüzdeki 12 ayın özel dönemleri (o ayın talebi, sezonu güçlü kategori) |
+| S3 | Teslim süresi uzun bölgeler hangileri? Express ve Gel-Al nerede yaygınlaşmalı? | **Lojistik & Gel-Al** | Teslim süresi / kargo maliyeti / Gel-Al yoğunluğu haritası, bölgelere göre teslim süresi, teslimatı en uzun 10 il |
+| S4 | Üretimi güçlü ama satıcısı az iller hangileri? Komisyon indirimi nerede uygulanmalı? | **Satıcı & Komisyon** | Üretim (ihracat) payı ile satıcı payının karşılaştırması, satıcıların bölgesel dağılımı |
+| S5 | Talebi ve kârlılığı yüksek kategoriler hangileri? Hangi stoğa ağırlık verilmeli? | **Kategori & Stok** | Büyüme × net katkı matrisi, önümüzdeki 6 ayda sezon etkisi, kategori verileri |
 
-Haritada bir ile tıklandığında o ilin kısa karar kartı (bütçe, lojistik, satıcı kararı ve bölgenin favori ürünü) açılır.
+Haritada bir ile tıklandığında o ilin verileri Türkiye ortalamasıyla birlikte gösterilir.
 
 ## Kurulum
 
@@ -72,17 +72,19 @@ Tarayıcıda **http://localhost:3000** adresini açın.
 
 Şifreler veritabanında bcrypt ile saklanır. Canlı ortamda bu şifreleri değiştirin.
 
-## Karar modelleri
+## Hesaplanan göstergeler
 
-- **S1 Bütçe:** `Bütçe payı = (1 − α) × satış payı + α/2 × büyüme katkısı payı + α/2 × nüfus payı`. α = büyüme odaklılık (varsayılan %50). Büyüme katkısı = hacim × büyüme oranı. Bütçe payı satış payının ≥ 1,15 katıysa **Artır**, ≤ 0,90 katıysa **Azalt**.
-- **S2 Kampanya:** Aylık talep katsayısı = BKM reel kartlı ödeme endeksinin aylık seyri × e-ticaretin o aydaki ticaret payı / yıllık ortalama (1,00 = ortalama ay). Hazırlık, dönem başlangıcından 45 gün önce başlar. Ödeme önerisi dönem türüne göre veritabanında tutulur.
-- **S3 Lojistik:** Öncelik skoru = 0,4 × teslim süresi + 0,3 × Gel-Al eksikliği + 0,3 × büyüme (0-1 normalize, ×100). Ek nokta = Türkiye ortalama Gel-Al yoğunluğuna (100 bin kişiye ~11,7) ulaşmak için gereken nokta, yılda en fazla mevcut ağın %50'si.
-- **S4 Satıcı:** Açık = üretim (ihracat) payı ÷ satıcı payı. Skor = 0,5 açık + 0,3 üretim + 0,2 büyüme → skor ≥ 0,70: 3 puan, ≥ 0,55: 2 puan, ≥ 0,40: 1 puan indirim. Büyükşehirler kapsam dışı.
-- **S5 Kategori:** Net katkı = komisyon × (1 − iade oranı). Öncelik skoru = 0,35 hacim + 0,35 büyüme + 0,30 net katkı. Matris eşikleri medyandır. Stok: önümüzdeki 6 ayın sezon katsayıları ve büyümeyle hesaplanan talep payı bugünkü paya göre %3'ten fazla artıyorsa **Artır**, azalıyorsa **Azalt**.
+Panel ham verinin yanında yalnızca aşağıdaki açık formüllerle türetilen göstergeleri kullanır:
+
+- **Nüfus payı – satış payı (S1):** Nüfus payı satış payından büyükse ilde henüz kullanılmayan talep vardır. **Ek hacim** = bugünkü hacim × yıllık büyüme.
+- **Aylık talep katsayısı (S2):** BKM reel kartlı ödeme endeksinin aylık seyri × e-ticaretin o aydaki ticaret payı / yıllık ortalama (1,00 = ortalama ay).
+- **Gel-Al yoğunluğu (S3):** 100 bin kişiye düşen Gel-Al noktası. **Kargo maliyeti endeksi:** İstanbul = 100.
+- **Üretim / satıcı oranı (S4):** üretim (ihracat) payı ÷ satıcı payı. 1'den büyükse il, üretimine göre platformda az temsil ediliyor.
+- **Net katkı (S5):** komisyon × (1 − iade oranı). **Sezon etkisi:** önümüzdeki 6 ayın sezon katsayıları ve büyümeyle hesaplanan talep payının bugünkü paya göre değişimi.
 
 ## Veritabanı (`database/trendyol_kds.sql`)
 
-11 tablo ve 3 görünüm (view):
+10 tablo ve 3 görünüm (view):
 
 | Tablo / görünüm | İçerik |
 |---|---|
@@ -92,9 +94,8 @@ Tarayıcıda **http://localhost:3000** adresini açın.
 | `yillik_eticaret` | 2019-2025 e-ticaret hacmi ve büyüme |
 | `aylik_talep_endeksi` | BKM aylık reel kartlı ödeme endeksi, e-ticaretin aylık ticaret payı |
 | `odeme_yontemleri` | Ödeme yöntemlerinin payı |
-| `kampanya_donemleri` | Efsane Kasım, Ramazan, bayramlar, sezon geçişleri ve ödeme önerisi |
+| `kampanya_donemleri` | Efsane Kasım, Ramazan, bayramlar, sezon geçişleri |
 | `kategoriler`, `kategori_sezon` | Kategori hacmi, iade, komisyon, büyüme; aylık sezon katsayıları |
-| `karar_kayitlari` | Yöneticinin kaydettiği kararlar |
 | `kaynaklar` | Veri kaynakları |
 | `v_il_ozet`, `v_bolge_ozet`, `v_kategori_matris` | İl özeti, bölge özeti, kategori net katkısı |
 
@@ -106,14 +107,13 @@ Tümü oturum gerektirir.
 | Yöntem | Uç | Açıklama |
 |---|---|---|
 | POST | `/auth/giris`, `/auth/cikis` | Giriş / çıkış |
-| GET | `/api/ozet` | Genel göstergeler ve 5 sorunun cevabı |
-| GET | `/api/butce?toplam=500&odak=50` | S1 bütçe dağılımı |
-| GET | `/api/kampanya` | S2 talep katsayıları, ödeme, takvim |
-| GET | `/api/lojistik` | S3 lojistik önceliği |
-| GET | `/api/satici` | S4 komisyon indirimi önerileri |
-| GET | `/api/kategori` | S5 kategori matrisi ve stok önerisi |
-| GET | `/api/il/:plaka` | Haritada seçilen il için karar kartı |
-| GET / POST / DELETE | `/api/kararlar[/:id]` | Kaydedilen kararlar |
+| GET | `/api/ozet` | Genel göstergeler ve her soru için öne çıkan veriler |
+| GET | `/api/pazar` | S1 büyükşehir / Anadolu karşılaştırması |
+| GET | `/api/kampanya` | S2 talep katsayıları, ödeme yöntemleri, özel dönemler |
+| GET | `/api/lojistik` | S3 teslim süresi, kargo maliyeti, Gel-Al yoğunluğu |
+| GET | `/api/satici` | S4 üretim ve satıcı payları |
+| GET | `/api/kategori` | S5 kategori verileri ve sezon etkisi |
+| GET | `/api/il/:plaka` | Haritada seçilen ilin verileri |
 | GET | `/api/kaynaklar` | Veri kaynakları |
 
 ## Proje yapısı
@@ -125,7 +125,7 @@ trendyol_kds/
 │   ├── middleware/auth.js     # Giriş kontrolü
 │   ├── routes/auth.js         # Giriş / çıkış
 │   ├── routes/api.js          # Dashboard API uçları
-│   └── services/kds.js        # 5 karar modeli (S1-S5)
+│   └── services/kds.js        # S1-S5 göstergelerinin hesaplanması
 ├── public/
 │   ├── login.html, index.html
 │   ├── css/style.css
@@ -162,7 +162,6 @@ Resmi kaynaklar her il için ayrı değer yayımlamadığı alanlarda aşağıda
 - **Teslim süresi ve kargo maliyeti:** Satıcıların %67'si İstanbul'da olduğundan İstanbul'a karayolu mesafesiyle modellenir; hacim ağırlıklı ortalama resmi 42,2 saate eşitlenir.
 - **Gel-Al ve akıllı dolap dağılımı:** Toplamlar resmi (10.000 / 1.800), il dağılımı talebe göre tahmin.
 - **Kategori komisyon ve büyüme oranları, sezon katsayıları:** Kamuya açık resmi veri olmadığından tahmindir; tabloda "t" rozetiyle gösterilir.
-- **Reklam bütçesi:** Trendyol'un gerçek bütçesi kamuya açık değildir; 500 milyon ₺ ekranda değiştirilebilen bir senaryo değeridir.
 
 Ham verileri değiştirip SQL dosyasını yeniden üretmek için: `npm run sql`
 
@@ -174,7 +173,7 @@ Proje örneğin `C:\projects\trendyol_kds` klasöründe WampServer MySQL ile ça
 2. Kodu güncelleyin:
    - Git ile: `git pull` (dal: `claude/project-thread-eoz9x1` veya birleştirildiyse `main`).
    - Zip ile: yeni zip'i açıp içindeki dosyaları klasörün üzerine kopyalayın. **`.env` dosyanızı silmeyin**; zip'te `.env` yoktur.
-3. Veritabanını yenileyin: phpMyAdmin (`http://localhost/phpmyadmin`) → **İçe Aktar** → `database/trendyol_kds.sql`. Dosya veritabanını sıfırdan kurar; **kaydedilen kararlar silinir**.
+3. Veritabanını yenileyin: phpMyAdmin (`http://localhost/phpmyadmin`) → **İçe Aktar** → `database/trendyol_kds.sql`. Dosya veritabanını sıfırdan kurar; eski tablolar kendiliğinden temizlenir.
    Komut satırıyla: `C:\wamp64\bin\mysql\mysql8.x.x\bin\mysql.exe -u root -p < database\trendyol_kds.sql`
 4. `npm install` ve ardından `npm start`. Tarayıcıda `Ctrl + F5` ile sayfayı önbelleksiz yenileyin.
 
