@@ -133,13 +133,29 @@ const yoneticiler = [
   ['analist', 'Pazarlama Analisti', bcrypt.hashSync('Analist2026!', 10), 'analist'],
 ];
 
+// Dönem türüne göre ödeme seçeneği önerisi (ETBİS 2025 ödeme payları ve BKM kart verilerine dayanır)
+const ODEME_ONERISI = {
+  kampanya: 'Kredi kartına 6-12 taksit + banka iş birlikli bonus',
+  bayram: 'Peşin fiyatına 3 taksit + dijital cüzdan indirimi',
+  ozel_gun: 'Kredi kartına 3-6 taksit + sepette ek indirim',
+  sezon: 'Alışveriş kredisi (vade farksız 4 taksit) + havale/EFT indirimi',
+};
+
 let sql = `-- =====================================================================
 -- Trendyol Türkiye Pazarı İçin Veri Odaklı E-Ticaret Karar Destek Sistemi
--- Veritabanı: trendyol_kds  (MySQL 8.0+; MariaDB 10.5+ ile de uyumlu)
--- Bu dosya database/seed/olustur.js tarafından üretilmiştir.
+-- Veritabanı: trendyol_kds   (MySQL 8.0+ / MariaDB 10.5+)
+-- Bu dosya database/seed/olustur.js tarafından üretilmiştir (npm run sql).
+--
 -- Kaynaklar: ETBİS (Ticaret Bakanlığı), BKM, TÜİK, Trendyol raporları (bkz. kaynaklar tablosu)
 -- veri_turu: 'resmi'  = kaynakta doğrudan yayımlanan değer
 --            'tahmin' = resmi verilerden şeffaf kurallarla türetilmiş değer
+--
+-- Tablolar (11)                         Görünümler (3)
+--   yoneticiler     : giriş               v_il_ozet       : il + bölge + göstergeler
+--   bolgeler, iller : coğrafya            v_bolge_ozet    : 7 bölgenin özeti
+--   il_gostergeler  : il bazında veri     v_kategori_matris: kategori net katkısı
+--   yillik_eticaret, aylik_talep_endeksi, odeme_yontemleri, kampanya_donemleri
+--   kategoriler, kategori_sezon, karar_kayitlari, kaynaklar
 -- =====================================================================
 
 SET NAMES utf8mb4;
@@ -147,18 +163,16 @@ SET FOREIGN_KEY_CHECKS = 0;
 CREATE DATABASE IF NOT EXISTS trendyol_kds CHARACTER SET utf8mb4 COLLATE utf8mb4_turkish_ci;
 USE trendyol_kds;
 
-DROP VIEW IF EXISTS v_il_ozet;
-DROP VIEW IF EXISTS v_bolge_ozet;
-DROP TABLE IF EXISTS butce_senaryolari, kategori_aylik_talep, kategoriler, kampanya_donemleri,
-  aylik_odeme_endeksi, kart_turleri, odeme_yontemleri, genel_gostergeler, yillik_eticaret,
-  il_lojistik, il_satici_uretim, il_eticaret, iller, bolgeler, yoneticiler, kaynaklar;
+-- Önceki sürümlerden kalan nesneleri de temizler
+DROP VIEW IF EXISTS v_il_ozet, v_bolge_ozet, v_kategori_matris;
+DROP TABLE IF EXISTS karar_kayitlari, butce_senaryolari, kategori_sezon, kategori_aylik_talep, kategoriler,
+  kampanya_donemleri, aylik_talep_endeksi, aylik_odeme_endeksi, kart_turleri, odeme_yontemleri,
+  genel_gostergeler, yillik_eticaret, il_gostergeler, il_lojistik, il_satici_uretim, il_eticaret,
+  iller, bolgeler, yoneticiler, kaynaklar;
 SET FOREIGN_KEY_CHECKS = 1;
 
--- ---------------------------------------------------------------------
--- Yöneticiler (giriş). Şifreler bcrypt ile saklanır.
---   admin   / Trendyol2026!
---   analist / Analist2026!
--- ---------------------------------------------------------------------
+-- 1) Yöneticiler (giriş). Şifreler bcrypt ile saklanır.
+--    admin / Trendyol2026!     analist / Analist2026!
 CREATE TABLE yoneticiler (
   id INT AUTO_INCREMENT PRIMARY KEY,
   kullanici_adi VARCHAR(50) NOT NULL UNIQUE,
@@ -169,150 +183,114 @@ CREATE TABLE yoneticiler (
   olusturma_tarihi TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
-CREATE TABLE kaynaklar (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  ad VARCHAR(255) NOT NULL,
-  url VARCHAR(500) NOT NULL,
-  kullanim VARCHAR(255)
-) ENGINE=InnoDB;
-
+-- 2) Coğrafi bölgeler ve bölgede en çok satan ürün (Trendyol 2025 ilk yarı)
 CREATE TABLE bolgeler (
   id TINYINT PRIMARY KEY,
   ad VARCHAR(40) NOT NULL UNIQUE,
-  favori_urun VARCHAR(60) NULL COMMENT 'Trendyol 2025 ilk yarı bölgede en çok satan ürün',
+  favori_urun VARCHAR(60) NULL,
   favori_kategori VARCHAR(60) NULL
 ) ENGINE=InnoDB;
 
+-- 3) İller (TÜİK ADNKS 2023 nüfusu)
 CREATE TABLE iller (
   plaka TINYINT PRIMARY KEY,
   ad VARCHAR(40) NOT NULL UNIQUE,
   bolge_id TINYINT NOT NULL,
-  nufus INT NOT NULL COMMENT 'TÜİK ADNKS 2023',
-  enlem DECIMAL(8,4),
-  boylam DECIMAL(8,4),
-  buyuksehir TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'İstanbul, Ankara, İzmir',
+  nufus INT NOT NULL,
+  buyuksehir TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = İstanbul, Ankara, İzmir',
   FOREIGN KEY (bolge_id) REFERENCES bolgeler(id)
 ) ENGINE=InnoDB;
 
--- İl bazında e-ticaret talebi (alıcı tarafı), 2025
-CREATE TABLE il_eticaret (
+-- 4) İl bazında karar göstergeleri (2025): talep, lojistik, satıcı ve üretim
+CREATE TABLE il_gostergeler (
   plaka TINYINT PRIMARY KEY,
   yil SMALLINT NOT NULL DEFAULT 2025,
-  alici_payi DECIMAL(7,3) NOT NULL COMMENT 'Pazar yeri hacmindeki pay %',
+  pazar_payi DECIMAL(7,3) NOT NULL COMMENT 'E-ticaret (alıcı) hacmindeki pay %',
   hacim_milyar_tl DECIMAL(10,2) NOT NULL,
-  kisi_basi_tl DECIMAL(10,0) NOT NULL,
-  buyume_orani DECIMAL(5,1) NOT NULL COMMENT 'Yıllık büyüme % (tahmin)',
-  penetrasyon_endeksi DECIMAL(5,2) NOT NULL COMMENT 'alıcı payı / nüfus payı',
-  veri_turu ENUM('resmi','tahmin') NOT NULL,
-  FOREIGN KEY (plaka) REFERENCES iller(plaka)
-) ENGINE=InnoDB;
-
--- Satıcı yoğunluğu ve üretim potansiyeli
-CREATE TABLE il_satici_uretim (
-  plaka TINYINT PRIMARY KEY,
-  satici_payi DECIMAL(7,3) NOT NULL COMMENT 'Pazar yeri satıcı hacim payı %',
-  satici_veri_turu ENUM('resmi','tahmin') NOT NULL,
-  tahmini_satici_sayisi INT NOT NULL COMMENT '250.000 iş ortağının il dağılımı (bölge payları resmi, il dağılımı tahmin)',
-  ihracat_milyon_usd DECIMAL(10,1) NOT NULL COMMENT 'Ekim 2025 aylık ihracat',
-  ihracat_payi DECIMAL(7,3) NOT NULL,
-  ihracat_veri_turu ENUM('resmi','tahmin') NOT NULL,
-  FOREIGN KEY (plaka) REFERENCES iller(plaka)
-) ENGINE=InnoDB;
-
--- Lojistik göstergeleri
-CREATE TABLE il_lojistik (
-  plaka TINYINT PRIMARY KEY,
-  istanbul_mesafe_km INT NOT NULL,
+  kisi_basi_tl INT NOT NULL,
+  buyume_orani DECIMAL(5,1) NOT NULL COMMENT 'Yıllık büyüme %',
   ort_teslim_saat DECIMAL(5,1) NOT NULL,
-  zamaninda_teslim_orani DECIMAL(5,1) NOT NULL,
   kargo_maliyet_endeksi DECIMAL(6,1) NOT NULL COMMENT 'İstanbul = 100',
   gelal_nokta INT NOT NULL,
   akilli_dolap INT NOT NULL,
-  veri_turu ENUM('resmi','tahmin') NOT NULL DEFAULT 'tahmin',
+  satici_sayisi INT NOT NULL,
+  ihracat_milyon_usd DECIMAL(10,1) NOT NULL COMMENT 'Ekim 2025 aylık ihracat (üretim gücü)',
+  veri_turu ENUM('resmi','tahmin') NOT NULL COMMENT 'pazar_payi için; diğer il kırılımları tahmindir',
   FOREIGN KEY (plaka) REFERENCES iller(plaka)
 ) ENGINE=InnoDB;
 
+-- 5) Türkiye geneli yıllık e-ticaret hacmi (ETBİS)
 CREATE TABLE yillik_eticaret (
   yil SMALLINT PRIMARY KEY,
   hacim_milyar_tl DECIMAL(10,1) NOT NULL,
-  islem_milyon INT NULL,
-  resmi_buyume DECIMAL(5,1) NULL,
-  kaynak VARCHAR(120)
+  buyume_orani DECIMAL(5,1) NULL
 ) ENGINE=InnoDB;
 
-CREATE TABLE genel_gostergeler (
-  kod VARCHAR(40) PRIMARY KEY,
-  ad VARCHAR(120) NOT NULL,
-  deger DECIMAL(14,2) NOT NULL,
-  birim VARCHAR(30),
-  kaynak VARCHAR(120)
-) ENGINE=InnoDB;
-
-CREATE TABLE odeme_yontemleri (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  yil SMALLINT NOT NULL,
-  ad VARCHAR(60) NOT NULL,
-  pay DECIMAL(5,1) NOT NULL,
-  kaynak VARCHAR(120)
-) ENGINE=InnoDB;
-
-CREATE TABLE kart_turleri (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  yil SMALLINT NOT NULL,
-  ad VARCHAR(60) NOT NULL,
-  tutar_milyar_tl DECIMAL(10,1) NOT NULL,
-  buyume DECIMAL(5,1),
-  kaynak VARCHAR(120)
-) ENGINE=InnoDB;
-
-CREATE TABLE aylik_odeme_endeksi (
+-- 6) Aylık talep: BKM kartlı ödeme endeksi + e-ticaretin genel ticaretteki aylık payı (ETBİS 2025)
+CREATE TABLE aylik_talep_endeksi (
   yil SMALLINT NOT NULL,
   ay TINYINT NOT NULL,
-  bkm_nominal_endeks DECIMAL(8,1) NULL,
-  bkm_reel_endeks DECIMAL(8,1) NULL,
-  eticaret_ticaret_payi DECIMAL(5,1) NULL COMMENT 'E-ticaretin genel ticaretteki payı % (ETBİS)',
+  bkm_reel_endeks DECIMAL(8,1) NULL COMMENT 'BKM Kartmetre kartlı ödeme endeksi, reel (enflasyondan arındırılmış)',
+  eticaret_payi DECIMAL(5,1) NULL COMMENT 'E-ticaretin genel ticaretteki payı %',
   PRIMARY KEY (yil, ay)
 ) ENGINE=InnoDB;
 
+-- 7) Ödeme yöntemlerinin e-ticaret hacmindeki payı (ETBİS 2025)
+CREATE TABLE odeme_yontemleri (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  ad VARCHAR(60) NOT NULL,
+  pay DECIMAL(5,1) NOT NULL
+) ENGINE=InnoDB;
+
+-- 8) Kampanya ve özel dönemler, önerilen ödeme seçeneği
 CREATE TABLE kampanya_donemleri (
   id INT AUTO_INCREMENT PRIMARY KEY,
   ad VARCHAR(80) NOT NULL,
   tur ENUM('kampanya','bayram','ozel_gun','sezon') NOT NULL,
   baslangic DATE NOT NULL,
   bitis DATE NOT NULL,
-  aciklama VARCHAR(255)
+  odeme_onerisi VARCHAR(120) NOT NULL,
+  aciklama VARCHAR(255) NULL
 ) ENGINE=InnoDB;
 
+-- 9) Kategoriler: hacim, iade, komisyon, büyüme
 CREATE TABLE kategoriler (
   id INT AUTO_INCREMENT PRIMARY KEY,
   ad VARCHAR(60) NOT NULL UNIQUE,
-  hacim_milyar_tl DECIMAL(10,2) NOT NULL COMMENT '2025 e-ticaret hacmi',
-  hacim_veri_turu ENUM('resmi','tahmin') NOT NULL,
-  eticaret_ticaret_payi DECIMAL(5,1) NULL COMMENT 'Kategorinin genel ticaretteki e-ticaret payı % (ETBİS)',
+  hacim_milyar_tl DECIMAL(10,2) NOT NULL,
   iade_orani DECIMAL(5,1) NOT NULL,
-  iade_veri_turu ENUM('resmi','tahmin') NOT NULL,
-  ort_komisyon_orani DECIMAL(5,1) NOT NULL COMMENT 'tahmin',
-  buyume_tahmini DECIMAL(5,1) NOT NULL COMMENT 'tahmin'
+  komisyon_orani DECIMAL(5,1) NOT NULL COMMENT 'tahmin',
+  buyume_orani DECIMAL(5,1) NOT NULL COMMENT 'tahmin',
+  veri_turu ENUM('resmi','tahmin') NOT NULL COMMENT 'hacim için'
 ) ENGINE=InnoDB;
 
-CREATE TABLE kategori_aylik_talep (
+-- 10) Kategori sezon katsayıları (1,00 = yıllık ortalama)
+CREATE TABLE kategori_sezon (
   kategori_id INT NOT NULL,
   ay TINYINT NOT NULL,
-  sezon_katsayisi DECIMAL(4,2) NOT NULL,
+  katsayi DECIMAL(4,2) NOT NULL,
   PRIMARY KEY (kategori_id, ay),
   FOREIGN KEY (kategori_id) REFERENCES kategoriler(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- Yöneticinin kaydettiği bütçe senaryoları (KDS çıktıları)
-CREATE TABLE butce_senaryolari (
+-- 11) Yöneticinin kaydettiği kararlar (KDS çıktısı)
+CREATE TABLE karar_kayitlari (
   id INT AUTO_INCREMENT PRIMARY KEY,
   yonetici_id INT NOT NULL,
-  ad VARCHAR(100) NOT NULL,
-  toplam_butce_milyon_tl DECIMAL(12,1) NOT NULL,
-  agirliklar JSON NOT NULL,
-  sonuc JSON NOT NULL,
+  soru ENUM('S1','S2','S3','S4','S5') NOT NULL,
+  baslik VARCHAR(150) NOT NULL,
+  detay VARCHAR(500) NULL,
+  parametreler JSON NULL,
   olusturma_tarihi TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (yonetici_id) REFERENCES yoneticiler(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- 12) Veri kaynakları
+CREATE TABLE kaynaklar (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  ad VARCHAR(255) NOT NULL,
+  url VARCHAR(500) NOT NULL,
+  kullanim VARCHAR(255)
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
@@ -321,68 +299,63 @@ CREATE TABLE butce_senaryolari (
 `;
 
 sql += insert('yoneticiler', ['kullanici_adi', 'ad_soyad', 'sifre_hash', 'rol'], yoneticiler);
-sql += insert('kaynaklar', ['ad', 'url', 'kullanim'], K.kaynaklar);
 sql += insert('bolgeler', ['id', 'ad', 'favori_urun', 'favori_kategori'], BOLGELER.map((b, k) => [k + 1, b, ...K.bolgeFavori[b]]));
-sql += insert('iller', ['plaka', 'ad', 'bolge_id', 'nufus', 'enlem', 'boylam', 'buyuksehir'],
-  il.map((i) => [i.plaka, i.ad, BOLGELER.indexOf(i.bolge) + 1, i.nufus, i.koord[0], i.koord[1], [34, 6, 35].includes(i.plaka)]));
-sql += insert('il_eticaret', ['plaka', 'yil', 'alici_payi', 'hacim_milyar_tl', 'kisi_basi_tl', 'buyume_orani', 'penetrasyon_endeksi', 'veri_turu'],
-  il.map((i) => [i.plaka, 2025, +i.aliciPayi.toFixed(3), +i.hacim.toFixed(2), Math.round(i.kisiBasi), +i.buyume.toFixed(1), +i.penetrasyon.toFixed(2), i.aliciResmi ? 'resmi' : 'tahmin']));
-sql += insert('il_satici_uretim', ['plaka', 'satici_payi', 'satici_veri_turu', 'tahmini_satici_sayisi', 'ihracat_milyon_usd', 'ihracat_payi', 'ihracat_veri_turu'],
-  il.map((i) => [i.plaka, +i.saticiPayi.toFixed(3), i.saticiResmi ? 'resmi' : 'tahmin', i.saticiSayisi, +i.ihracat.toFixed(1), +i.ihracatPayi.toFixed(3), i.ihracatResmi ? 'resmi' : 'tahmin']));
-sql += insert('il_lojistik', ['plaka', 'istanbul_mesafe_km', 'ort_teslim_saat', 'zamaninda_teslim_orani', 'kargo_maliyet_endeksi', 'gelal_nokta', 'akilli_dolap', 'veri_turu'],
-  il.map((i) => [i.plaka, Math.round(i.mesafe), +i.teslim.toFixed(1), +i.zamanindaTeslim.toFixed(1), +i.kargoEndeks.toFixed(1), i.gelal, i.dolap, 'tahmin']));
-sql += insert('yillik_eticaret', ['yil', 'hacim_milyar_tl', 'islem_milyon', 'resmi_buyume', 'kaynak'], K.yillikHacim);
-sql += insert('genel_gostergeler', ['kod', 'ad', 'deger', 'birim', 'kaynak'], K.genelGostergeler);
-sql += insert('odeme_yontemleri', ['yil', 'ad', 'pay', 'kaynak'], K.odemeYontemleri.map(([a, p]) => [2025, a, p, 'ETBİS - E-Ticaretin Görünümü 2025']));
-sql += insert('kart_turleri', ['yil', 'ad', 'tutar_milyar_tl', 'buyume', 'kaynak'], K.kartTurleri.map(([a, t, b]) => [2025, a, t, b, 'BKM 2025 Faaliyet Raporu']));
+sql += insert('iller', ['plaka', 'ad', 'bolge_id', 'nufus', 'buyuksehir'],
+  il.map((i) => [i.plaka, i.ad, BOLGELER.indexOf(i.bolge) + 1, i.nufus, [34, 6, 35].includes(i.plaka)]));
+sql += insert('il_gostergeler', ['plaka', 'yil', 'pazar_payi', 'hacim_milyar_tl', 'kisi_basi_tl', 'buyume_orani', 'ort_teslim_saat',
+  'kargo_maliyet_endeksi', 'gelal_nokta', 'akilli_dolap', 'satici_sayisi', 'ihracat_milyon_usd', 'veri_turu'],
+  il.map((i) => [i.plaka, 2025, +i.aliciPayi.toFixed(3), +i.hacim.toFixed(2), Math.round(i.kisiBasi), +i.buyume.toFixed(1), +i.teslim.toFixed(1),
+    +i.kargoEndeks.toFixed(1), i.gelal, i.dolap, i.saticiSayisi, +i.ihracat.toFixed(1), i.aliciResmi ? 'resmi' : 'tahmin']));
+sql += insert('yillik_eticaret', ['yil', 'hacim_milyar_tl', 'buyume_orani'], K.yillikHacim.map(([y, h, , b]) => [y, h, b]));
 const aylik = [];
-[2024, 2025].forEach((y) => { for (let m = 0; m < 12; m++) aylik.push([y, m + 1, K.bkmEndeks[y][m], K.bkmReelEndeks[y][m], y === 2025 ? K.aylikEticaretPayi2025[m] : null]); });
-sql += insert('aylik_odeme_endeksi', ['yil', 'ay', 'bkm_nominal_endeks', 'bkm_reel_endeks', 'eticaret_ticaret_payi'], aylik);
-sql += insert('kampanya_donemleri', ['ad', 'tur', 'baslangic', 'bitis', 'aciklama'], K.kampanyalar);
-sql += insert('kategoriler', ['ad', 'hacim_milyar_tl', 'hacim_veri_turu', 'eticaret_ticaret_payi', 'iade_orani', 'iade_veri_turu', 'ort_komisyon_orani', 'buyume_tahmini'],
-  K.kategoriler.map(([ad, h, hr, tp, iade, ir, kom, buy]) => [ad, h, hr ? 'resmi' : 'tahmin', tp, iade, ir ? 'resmi' : 'tahmin', kom, buy]));
-const katTalep = [];
-K.kategoriler.forEach(([ad], k) => K.kategoriSezon[ad].forEach((c, m) => katTalep.push([k + 1, m + 1, c])));
-sql += insert('kategori_aylik_talep', ['kategori_id', 'ay', 'sezon_katsayisi'], katTalep);
+[2024, 2025].forEach((y) => K.bkmReelEndeks[y].forEach((v, m) => aylik.push([y, m + 1, v, y === 2025 ? K.aylikEticaretPayi2025[m] : null])));
+sql += insert('aylik_talep_endeksi', ['yil', 'ay', 'bkm_reel_endeks', 'eticaret_payi'], aylik);
+sql += insert('odeme_yontemleri', ['ad', 'pay'], K.odemeYontemleri);
+sql += insert('kampanya_donemleri', ['ad', 'tur', 'baslangic', 'bitis', 'odeme_onerisi', 'aciklama'],
+  K.kampanyalar.map(([ad, tur, b, s, ac]) => [ad, tur, b, s, ODEME_ONERISI[tur], ac || null]));
+sql += insert('kategoriler', ['ad', 'hacim_milyar_tl', 'iade_orani', 'komisyon_orani', 'buyume_orani', 'veri_turu'],
+  K.kategoriler.map(([ad, h, hr, , iade, , kom, buy]) => [ad, h, iade, kom, buy, hr ? 'resmi' : 'tahmin']));
+const sezon = [];
+K.kategoriler.forEach(([ad], k) => K.kategoriSezon[ad].forEach((c, m) => sezon.push([k + 1, m + 1, c])));
+sql += insert('kategori_sezon', ['kategori_id', 'ay', 'katsayi'], sezon);
+sql += insert('kaynaklar', ['ad', 'url', 'kullanim'], K.kaynaklar);
 
 sql += `
 -- ---------------------------------------------------------------------
 -- GÖRÜNÜMLER (VIEW)
 -- ---------------------------------------------------------------------
 CREATE VIEW v_il_ozet AS
-SELECT i.plaka, i.ad, b.ad AS bolge, b.favori_urun, b.favori_kategori, i.nufus, i.enlem, i.boylam, i.buyuksehir,
-       e.alici_payi, e.hacim_milyar_tl, e.kisi_basi_tl, e.buyume_orani, e.penetrasyon_endeksi, e.veri_turu AS eticaret_veri_turu,
-       s.satici_payi, s.tahmini_satici_sayisi, s.ihracat_milyon_usd, s.ihracat_payi, s.satici_veri_turu, s.ihracat_veri_turu,
-       l.istanbul_mesafe_km, l.ort_teslim_saat, l.zamaninda_teslim_orani, l.kargo_maliyet_endeksi, l.gelal_nokta, l.akilli_dolap
+SELECT i.plaka, i.ad, b.ad AS bolge, i.nufus, i.buyuksehir, b.favori_urun, b.favori_kategori,
+       g.pazar_payi, g.hacim_milyar_tl, g.kisi_basi_tl, g.buyume_orani, g.ort_teslim_saat, g.kargo_maliyet_endeksi,
+       g.gelal_nokta, g.akilli_dolap, ROUND(g.gelal_nokta / i.nufus * 100000, 1) AS gelal_100bin,
+       g.satici_sayisi, g.ihracat_milyon_usd, g.veri_turu
 FROM iller i
 JOIN bolgeler b ON b.id = i.bolge_id
-JOIN il_eticaret e ON e.plaka = i.plaka
-JOIN il_satici_uretim s ON s.plaka = i.plaka
-JOIN il_lojistik l ON l.plaka = i.plaka;
+JOIN il_gostergeler g ON g.plaka = i.plaka;
 
 CREATE VIEW v_bolge_ozet AS
-SELECT b.id, b.ad AS bolge, SUM(i.nufus) AS nufus, ROUND(SUM(e.alici_payi), 2) AS alici_payi,
-       ROUND(SUM(e.hacim_milyar_tl), 1) AS hacim_milyar_tl,
-       ROUND(SUM(e.hacim_milyar_tl * e.buyume_orani) / SUM(e.hacim_milyar_tl), 1) AS buyume_orani,
-       ROUND(SUM(s.satici_payi), 2) AS satici_payi, SUM(s.tahmini_satici_sayisi) AS satici_sayisi,
-       ROUND(SUM(l.ort_teslim_saat * e.alici_payi) / SUM(e.alici_payi), 1) AS ort_teslim_saat,
-       SUM(l.gelal_nokta) AS gelal_nokta
+SELECT b.ad AS bolge, COUNT(*) AS il_sayisi, SUM(i.nufus) AS nufus,
+       ROUND(SUM(g.pazar_payi), 1) AS pazar_payi,
+       ROUND(SUM(g.hacim_milyar_tl), 1) AS hacim_milyar_tl,
+       ROUND(SUM(g.hacim_milyar_tl * g.buyume_orani) / SUM(g.hacim_milyar_tl), 1) AS buyume_orani,
+       ROUND(SUM(g.ort_teslim_saat * g.hacim_milyar_tl) / SUM(g.hacim_milyar_tl), 1) AS ort_teslim_saat,
+       SUM(g.satici_sayisi) AS satici_sayisi, SUM(g.gelal_nokta) AS gelal_nokta
 FROM bolgeler b
 JOIN iller i ON i.bolge_id = b.id
-JOIN il_eticaret e ON e.plaka = i.plaka
-JOIN il_satici_uretim s ON s.plaka = i.plaka
-JOIN il_lojistik l ON l.plaka = i.plaka
+JOIN il_gostergeler g ON g.plaka = i.plaka
 GROUP BY b.id, b.ad;
+
+-- Net katkı = komisyon × (1 − iade oranı): satılan 100 ₺'den platforma kalan pay
+CREATE VIEW v_kategori_matris AS
+SELECT k.id, k.ad, k.hacim_milyar_tl, k.buyume_orani, k.komisyon_orani, k.iade_orani, k.veri_turu,
+       ROUND(k.komisyon_orani * (1 - k.iade_orani / 100), 2) AS net_katki
+FROM kategoriler k;
 `;
 
 const hedef = path.join(__dirname, '..', 'trendyol_kds.sql');
 fs.writeFileSync(hedef, sql, 'utf8');
 console.log('Yazıldı:', hedef, (sql.length / 1024).toFixed(1) + ' KB');
-// Kontrol çıktısı
-const kontrol = (ad, f) => console.log(ad.padEnd(22), f().toFixed(2));
-kontrol('alıcı payı toplamı', () => il.reduce((a, i) => a + i.aliciPayi, 0));
-kontrol('satıcı payı toplamı', () => il.reduce((a, i) => a + i.saticiPayi, 0));
+const kontrol = (ad, f) => console.log(ad.padEnd(24), f().toFixed(2));
+kontrol('pazar payı toplamı', () => il.reduce((a, i) => a + i.aliciPayi, 0));
 kontrol('ağırlıklı teslim (saat)', () => il.reduce((a, i) => a + i.teslim * i.aliciPayi, 0) / 100);
 kontrol('ağırlıklı büyüme', () => il.reduce((a, i) => a + i.buyume * i.aliciPayi, 0) / 100);
-console.log('teslim min/max', Math.min(...il.map((i) => i.teslim)).toFixed(1), Math.max(...il.map((i) => i.teslim)).toFixed(1));
-console.log('büyüme min/max', Math.min(...il.map((i) => i.buyume)).toFixed(1), Math.max(...il.map((i) => i.buyume)).toFixed(1));

@@ -1,451 +1,265 @@
 /**
- * Karar destek algoritmaları.
- * Tüm hesaplamalar şeffaftır: her öneri, ekranda gösterilen göstergelerden türetilir.
+ * Trendyol KDS - Karar modelleri
+ * ------------------------------------------------------------------
+ * Her fonksiyon bir karar sorusunu (S1-S5) cevaplar. Modeller bilerek
+ * basit tutulmuştur: her öneri, ekranda görülen göstergelerden ve
+ * açıkça yazılmış ağırlıklardan türetilir.
  */
 
 const toplam = (dizi, f = (x) => x) => dizi.reduce((a, x) => a + f(x), 0);
-const minMax = (dizi, f) => {
+const yuvarla = (v, b = 1) => Math.round(v * 10 ** b) / 10 ** b;
+const normalize = (dizi, f) => {
   const d = dizi.map(f);
   const mn = Math.min(...d), mx = Math.max(...d);
   return (x) => (mx === mn ? 0.5 : (f(x) - mn) / (mx - mn));
 };
-const yuvarla = (v, b = 1) => Math.round(v * 10 ** b) / 10 ** b;
-const BUYUKSEHIR = [34, 6, 35];
+const medyan = (d) => { const s = [...d].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
+const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const TR_BUYUME = 52.2;   // ETBİS 2025
+const TR_TESLIM = 42.2;   // ETBİS 2025, saat
 
-/* ------------------------------------------------------------------ *
- * 1) Bölgesel reklam bütçesi dağılımı
- *    Her kriter kendi içinde paya dönüştürülür; ağırlık = o kritere göre
- *    dağıtılan bütçe oranı. Böylece "ağırlık %40 hacim" = bütçenin %40'ı
- *    illerin mevcut hacim payına göre dağıtılır.
- * ------------------------------------------------------------------ */
-function butceDagitimi(iller, toplamButce, agirliklar) {
-  const w = { hacim: 0.5, buyume: 0.2, potansiyel: 0.2, lojistik: 0.1, ...agirliklar };
-  const wt = toplam(Object.values(w)) || 1;
-  Object.keys(w).forEach((k) => { w[k] = Math.max(0, w[k]) / wt; });
+/* ================================================================== *
+ * S1 - Reklam bütçesi: büyükşehirler mi, yükselen Anadolu illeri mi?
+ *   Bütçe payı = (1 − α) × pazar payı
+ *              + α/2  × büyüme katkısı payı   (hacim × büyüme oranı)
+ *              + α/2  × nüfus payı            (henüz kullanılmayan potansiyel)
+ *   α = "büyüme odaklılık" (0 = bütçe yalnızca bugünkü satışlara göre,
+ *        1 = bütçe yalnızca büyüme ve potansiyele göre dağıtılır)
+ * ================================================================== */
+function butceDagitimi(iller, toplamButce = 500, buyumeOdak = 50) {
+  const a = Math.min(100, Math.max(0, buyumeOdak)) / 100;
+  const tPazar = toplam(iller, (i) => i.pazar_payi);
+  const tKatki = toplam(iller, (i) => i.hacim_milyar_tl * i.buyume_orani);
+  const tNufus = toplam(iller, (i) => i.nufus);
 
-  const toplamNufus = toplam(iller, (i) => i.nufus);
-  const nBuyume = minMax(iller, (i) => i.buyume_orani);
-  const nTeslim = minMax(iller, (i) => i.ort_teslim_saat);
-  const kriter = {
-    // Mevcut pazar büyüklüğü
-    hacim: (i) => i.alici_payi,
-    // Büyüme hızı x pazar ölçeği (küçük illerin aşırı pay almasını önlemek için karekök)
-    buyume: (i) => (0.1 + nBuyume(i)) * Math.sqrt(i.alici_payi),
-    // Kullanılmamış potansiyel: nüfus payı - e-ticaret payı açığı
-    potansiyel: (i) => Math.max(0, (i.nufus / toplamNufus) * 100 - i.alici_payi) + 0.02,
-    // Lojistik uygunluk: hızlı teslimat yapılabilen illerde reklam daha iyi dönüşür
-    lojistik: (i) => (1.05 - nTeslim(i)) * i.alici_payi ** 0.5,
-  };
-  const kriterToplam = {};
-  Object.keys(kriter).forEach((k) => { kriterToplam[k] = toplam(iller, kriter[k]); });
-
-  const sonuc = iller.map((i) => {
-    const pay = Object.keys(kriter).reduce((a, k) => a + w[k] * (kriter[k](i) / kriterToplam[k]), 0);
+  const liste = iller.map((i) => {
+    const pazarPay = i.pazar_payi / tPazar;
+    const pay = (1 - a) * pazarPay + (a / 2) * ((i.hacim_milyar_tl * i.buyume_orani) / tKatki) + (a / 2) * (i.nufus / tNufus);
+    const carpan = pay / pazarPay; // >1: ile satış payından fazla bütçe
     return {
-      plaka: i.plaka, ad: i.ad, bolge: i.bolge,
-      alici_payi: i.alici_payi, buyume_orani: i.buyume_orani,
-      butce_payi: yuvarla(pay * 100, 3),
-      butce_milyon_tl: yuvarla(pay * toplamButce, 2),
-      // Bütçe payı / mevcut hacim payı: >1 ise ile hacminden fazla yatırım öneriliyor
-      yatirim_carpani: yuvarla((pay * 100) / i.alici_payi, 2),
+      plaka: i.plaka, ad: i.ad, bolge: i.bolge, buyuksehir: !!i.buyuksehir,
+      pazar_payi: yuvarla(pazarPay * 100, 2), buyume_orani: i.buyume_orani,
+      butce_payi: yuvarla(pay * 100, 2), butce_milyon_tl: yuvarla(pay * toplamButce, 2),
+      fark_milyon_tl: yuvarla((pay - pazarPay) * toplamButce, 2),
+      carpan: yuvarla(carpan, 2),
+      karar: carpan >= 1.15 ? 'Artır' : carpan <= 0.9 ? 'Azalt' : 'Koru',
     };
-  }).sort((a, b) => b.butce_milyon_tl - a.butce_milyon_tl);
-  sonuc.forEach((s, k) => { s.sira = k + 1; });
+  }).sort((x, y) => y.butce_milyon_tl - x.butce_milyon_tl);
+
+  const bs = liste.filter((i) => i.buyuksehir);
+  const bsPay = toplam(bs, (i) => i.butce_payi);
+  const bsPazar = toplam(bs, (i) => i.pazar_payi);
+  const artir = [...liste].filter((i) => i.karar === 'Artır').sort((x, y) => y.fark_milyon_tl - x.fark_milyon_tl);
 
   const bolgeler = {};
-  sonuc.forEach((s) => {
-    bolgeler[s.bolge] = bolgeler[s.bolge] || { bolge: s.bolge, butce_milyon_tl: 0, alici_payi: 0 };
-    bolgeler[s.bolge].butce_milyon_tl += s.butce_milyon_tl;
-    bolgeler[s.bolge].alici_payi += s.alici_payi;
+  liste.forEach((i) => {
+    const b = (bolgeler[i.bolge] ||= { bolge: i.bolge, butce_milyon_tl: 0, pazar_payi: 0, butce_payi: 0 });
+    b.butce_milyon_tl += i.butce_milyon_tl; b.pazar_payi += i.pazar_payi; b.butce_payi += i.butce_payi;
   });
-  const bolgeListe = Object.values(bolgeler).map((b) => ({
-    ...b, butce_milyon_tl: yuvarla(b.butce_milyon_tl, 1), alici_payi: yuvarla(b.alici_payi, 2),
-    butce_payi: yuvarla((b.butce_milyon_tl / toplamButce) * 100, 1),
-  })).sort((a, b) => b.butce_milyon_tl - a.butce_milyon_tl);
-
-  const bs = sonuc.filter((s) => BUYUKSEHIR.includes(s.plaka));
-  const buyuksehirPay = toplam(bs, (s) => s.butce_payi);
-  const yukselenAnadolu = sonuc
-    .filter((s) => !BUYUKSEHIR.includes(s.plaka) && s.yatirim_carpani > 1 && s.buyume_orani > 52.2)
-    .sort((a, b) => b.butce_milyon_tl - a.butce_milyon_tl).slice(0, 10);
 
   return {
-    agirliklar: w, toplamButce,
-    iller: sonuc, bolgeler: bolgeListe,
+    parametre: { toplamButce, buyumeOdak: a * 100 },
     ozet: {
-      buyuksehir_payi: yuvarla(buyuksehirPay, 1),
-      anadolu_payi: yuvarla(100 - buyuksehirPay, 1),
-      buyuksehir_hacim_payi: yuvarla(toplam(bs, (s) => s.alici_payi), 1),
-      yukselen_anadolu: yukselenAnadolu,
+      buyuksehir_payi: yuvarla(bsPay, 1), anadolu_payi: yuvarla(100 - bsPay, 1),
+      buyuksehir_pazar_payi: yuvarla(bsPazar, 1),
+      buyuksehir_milyon_tl: yuvarla((bsPay / 100) * toplamButce, 1),
+      anadolu_milyon_tl: yuvarla(((100 - bsPay) / 100) * toplamButce, 1),
+      artir_il_sayisi: artir.length,
+      one_cikan: artir.slice(0, 5).map((i) => i.ad),
     },
+    karar: `Reklam bütçesi büyükşehirlere (İstanbul, Ankara, İzmir) %${fmt(bsPay)}, diğer 78 ile %${fmt(100 - bsPay)} oranında dağıtılmalı. `
+      + `Bütçesi en çok artırılacak iller: ${artir.slice(0, 3).map((i) => i.ad).join(', ')}.`,
+    bolgeler: Object.values(bolgeler).map((b) => ({ ...b, butce_milyon_tl: yuvarla(b.butce_milyon_tl, 1), pazar_payi: yuvarla(b.pazar_payi, 1), butce_payi: yuvarla(b.butce_payi, 1) }))
+      .sort((x, y) => y.butce_milyon_tl - x.butce_milyon_tl),
+    iller: liste,
   };
 }
 
-/* ------------------------------------------------------------------ *
- * 2) Kampanya takvimi ve ödeme planlaması
- *    BKM aylık endeksinden doğrusal trend arındırılarak mevsimsellik çıkarılır.
- * ------------------------------------------------------------------ */
-function mevsimsellik(endeksSatirlari) {
-  const yillar = [...new Set(endeksSatirlari.map((r) => r.yil))];
-  const faktorler = Array.from({ length: 12 }, () => []);
-  yillar.forEach((y) => {
-    const s = endeksSatirlari.filter((r) => r.yil === y && r.bkm_nominal_endeks != null);
-    if (s.length < 6) return;
-    const n = s.length, xs = s.map((r) => r.ay), ys = s.map((r) => r.bkm_nominal_endeks);
-    const xm = toplam(xs) / n, ym = toplam(ys) / n;
-    const egim = toplam(xs.map((x, k) => (x - xm) * (ys[k] - ym))) / toplam(xs, (x) => (x - xm) ** 2);
-    s.forEach((r) => faktorler[r.ay - 1].push(r.bkm_nominal_endeks / (ym + egim * (r.ay - xm))));
-  });
-  return faktorler.map((f, k) => ({ ay: k + 1, faktor: yuvarla(f.length ? toplam(f) / f.length : 1, 3), gozlem: f.length }));
+/* ================================================================== *
+ * S2 - Kampanya takvimi ve ödeme seçenekleri
+ *   Aylık e-ticaret talep katsayısı (1,00 = ortalama ay):
+ *     kartlı harcamanın aylık seyri (BKM reel endeks / yıl ortalaması, tam yıl verisi)
+ *     × e-ticaretin o aydaki ticaret payı / yıllık ortalama pay (ETBİS 2025)
+ * ================================================================== */
+function mevsimsellik(endeks) {
+  const tamYillar = [...new Set(endeks.map((r) => r.yil))]
+    .filter((y) => endeks.filter((r) => r.yil === y && r.bkm_reel_endeks != null).length === 12);
+  const harcama = Array.from({ length: 12 }, (_, k) => toplam(tamYillar, (y) => {
+    const s = endeks.filter((r) => r.yil === y);
+    return s.find((r) => r.ay === k + 1).bkm_reel_endeks / (toplam(s, (r) => r.bkm_reel_endeks) / 12);
+  }) / (tamYillar.length || 1));
+  const pay = Array.from({ length: 12 }, (_, k) => endeks.find((r) => r.ay === k + 1 && r.eticaret_payi != null)?.eticaret_payi ?? null);
+  const varPay = pay.filter((p) => p != null), ortPay = toplam(varPay) / (varPay.length || 1);
+  const ham = harcama.map((h, k) => (tamYillar.length ? h : 1) * (pay[k] != null ? pay[k] / ortPay : 1));
+  const ort = toplam(ham) / 12;
+  return ham.map((h, k) => ({ ay: AYLAR[k], katsayi: yuvarla(h / ort, 3) }));
 }
 
-const ODEME_ONERILERI = {
-  kampanya: { secenekler: ['Kredi kartına 6-12 taksit (yüksek sepetli elektronik / beyaz eşya)', 'Banka iş birlikli puan / bonus kampanyası', 'Alışveriş kredisi (BNPL) ile vade farksız seçenek'], gerekce: 'Yılın en yüksek günlük hacmi 11.11\'de görülüyor; Kasım 2025 hacmi yıllık %41,5 arttı. Kredi kartı kartlı ödemelerin %85\'i.' },
-  bayram: { secenekler: ['Peşin fiyatına 3 taksit', 'Dijital cüzdan ile anında indirim', 'Hızlı teslimat garantili Gel-Al'], gerekce: 'Bayram öncesi kısa süreli talep sıçraması; teslimat hızı belirleyici.' },
-  ozel_gun: { secenekler: ['Kredi kartına 3-6 taksit', 'Sepette ek indirim kodu', 'Kapıda ödeme seçeneğini açık tut (Anadolu illeri)'], gerekce: 'Ramazan ayında BKM endeksi Şubat\'a göre %15 arttı (Mart 2025).' },
-  sezon: { secenekler: ['Alışveriş kredisi (BNPL) / vade farksız 4 taksit', 'Havale/EFT\'ye ek indirim (ödemelerin %29,2\'si)', 'Banka kartına özel indirim'], gerekce: 'Sezon geçişlerinde giyim ve ev-yaşam talebi yükselir; sepet tutarı orta seviyededir.' },
-};
-
-function kampanyaTakvimi(kampanyalar, bugun = new Date(), sezon = []) {
+function kampanyaPlani(kampanyalar, sezon, endeks, odeme, bugun = new Date()) {
   const gun = 86400000;
-  const tekrarEden = (k) => !/ramazan|kurban|siber/i.test(k.ad);
+  const tekrarlar = (ad) => !/ramazan|kurban|siber/i.test(ad); // dini bayramlar her yıl kayar
   const plan = [];
   kampanyalar.forEach((k) => {
-    let bas = new Date(k.baslangic), bit = new Date(k.bitis);
-    if (bit < bugun && tekrarEden(k)) {
-      // Yıllık tekrar eden dönemleri bir sonraki yıla taşı
-      while (bit < bugun) { bas.setFullYear(bas.getFullYear() + 1); bit.setFullYear(bit.getFullYear() + 1); }
-    }
+    const bas = new Date(k.baslangic), bit = new Date(k.bitis);
+    if (tekrarlar(k.ad)) while (bit < bugun) { bas.setFullYear(bas.getFullYear() + 1); bit.setFullYear(bit.getFullYear() + 1); }
     if (bit < bugun) return;
-    const kalanGun = Math.round((bas - bugun) / gun);
-    if (kalanGun > 400) return;
-    const yil = bas.getFullYear();
+    const kalan = Math.round((bas - bugun) / gun);
+    if (kalan > 365) return;
+    const ay = bas.getMonth();
+    const kategori = sezon.map((s) => ({ ad: s.ad, k: s.aylar[ay] })).sort((x, y) => y.k - x.k)[0];
     plan.push({
-      ad: k.ad.replace(/\d{4}$/, '').trim() + ' ' + (k.ad.startsWith('Yılbaşı') ? yil + 1 : yil),
-      tur: k.tur, baslangic: bas.toISOString().slice(0, 10), bitis: bit.toISOString().slice(0, 10),
-      kalan_gun: kalanGun, hazirlik_baslangic: new Date(bas - 45 * gun).toISOString().slice(0, 10),
-      aciklama: k.aciklama, odeme: ODEME_ONERILERI[k.tur],
-      // Dönemin başladığı ayda sezon katsayısı en yüksek 2 kategori
-      one_cikan_kategoriler: sezon
-        .map((c) => ({ ad: c.ad, katsayi: c.aylar[bas.getMonth()] }))
-        .sort((a, b) => b.katsayi - a.katsayi).slice(0, 2),
+      ad: k.ad.replace(/\s\d{4}$/, '') + ' ' + bas.getFullYear() + (k.ad.startsWith('Yılbaşı') ? '/' + (bas.getFullYear() + 1) : ''),
+      tur: k.tur, baslangic: iso(bas), bitis: iso(bit), kalan_gun: Math.max(0, kalan),
+      hazirlik: iso(new Date(bas - 45 * gun)), odeme_onerisi: k.odeme_onerisi, kategori: kategori.ad,
     });
   });
-  return plan.sort((a, b) => a.baslangic.localeCompare(b.baslangic));
+  plan.sort((x, y) => x.baslangic.localeCompare(y.baslangic));
+
+  const mevsim = mevsimsellik(endeks);
+  const zirve = [...mevsim].sort((x, y) => y.katsayi - x.katsayi)[0];
+  const sonraki = plan.find((p) => p.kalan_gun >= 14 && p.tur !== 'sezon') || plan[0];
+  const kart = odeme.find((o) => /kart/i.test(o.ad));
+  return {
+    mevsim, plan, odeme,
+    ozet: { sonraki, zirve, kart_payi: kart ? kart.pay : null },
+    karar: `Sıradaki kritik dönem ${sonraki.ad} (${tarihTR(sonraki.baslangic)}); hazırlık ${tarihTR(sonraki.hazirlik)} tarihinde başlamalı. `
+      + `Yılın zirvesi ${zirve.ay}: kampanyalarda kredi kartına taksit, sezon geçişlerinde alışveriş kredisi öne çıkarılmalı.`,
+  };
 }
 
-/* ------------------------------------------------------------------ *
- * 3) Lojistik: Trendyol Express / Gel-Al yaygınlaştırma önceliği
- * ------------------------------------------------------------------ */
+/* ================================================================== *
+ * S3 - Lojistik: Trendyol Express ve Gel-Al nereye?
+ *   Öncelik skoru = 0,4 × teslim süresi + 0,3 × Gel-Al açığı + 0,3 × büyüme
+ *   (her biri 0-1 arasına normalize). Ek nokta = Türkiye ortalama
+ *   yoğunluğuna ulaşmak için gereken nokta (yıllık en fazla ağın %50'si).
+ * ================================================================== */
 function lojistikOnceligi(iller) {
-  const talepNokta = (i) => (i.hacim_milyar_tl * 1000) / i.gelal_nokta; // nokta başına milyon TL
-  const yogunluk = (i) => (i.gelal_nokta / i.nufus) * 1e5; // 100 bin kişi başına Gel-Al noktası
   const trYogunluk = (toplam(iller, (i) => i.gelal_nokta) / toplam(iller, (i) => i.nufus)) * 1e5;
-  const nAcik = minMax(iller, (i) => -yogunluk(i));
-  const nTeslim = minMax(iller, (i) => i.ort_teslim_saat);
-  const nBuyume = minMax(iller, (i) => i.buyume_orani);
-  const nHacim = minMax(iller, (i) => Math.log(i.hacim_milyar_tl));
-  return iller.map((i) => {
-    const skor = 0.35 * nTeslim(i) + 0.25 * nAcik(i) + 0.2 * nBuyume(i) + 0.2 * nHacim(i);
-    // Türkiye ortalama yoğunluğuna ulaşmak için gereken nokta; yıllık genişleme mevcut ağın %50'si ile sınırlı
+  const nTeslim = normalize(iller, (i) => i.ort_teslim_saat);
+  const nAcik = normalize(iller, (i) => -i.gelal_100bin);
+  const nBuyume = normalize(iller, (i) => i.buyume_orani);
+  const liste = iller.map((i) => {
+    const skor = 0.4 * nTeslim(i) + 0.3 * nAcik(i) + 0.3 * nBuyume(i);
     const ihtiyac = Math.min(Math.max(0, Math.ceil((trYogunluk * i.nufus) / 1e5) - i.gelal_nokta), Math.ceil(i.gelal_nokta * 0.5));
-    let oneri = 'Mevcut ağı koru';
-    if (skor >= 0.6) oneri = i.akilli_dolap ? 'Gel-Al noktası + akıllı dolap ekle' : 'İlk akıllı dolapları kur + Gel-Al genişlet';
-    else if (skor >= 0.45) oneri = ihtiyac ? 'Gel-Al esnaf noktası ekle' : 'Express teslimat kapasitesini artır';
-    else if (i.ort_teslim_saat > 55) oneri = 'Bölgesel aktarma merkezi değerlendir';
     return {
-      plaka: i.plaka, ad: i.ad, bolge: i.bolge, hacim_milyar_tl: i.hacim_milyar_tl, nufus: i.nufus,
-      ort_teslim_saat: i.ort_teslim_saat, kargo_maliyet_endeksi: i.kargo_maliyet_endeksi,
-      zamaninda_teslim_orani: i.zamaninda_teslim_orani,
-      gelal_nokta: i.gelal_nokta, akilli_dolap: i.akilli_dolap,
-      nokta_basina_talep: yuvarla(talepNokta(i), 1), gelal_yogunluk: yuvarla(yogunluk(i), 1), buyume_orani: i.buyume_orani,
-      oncelik_skoru: yuvarla(skor * 100, 1), ek_nokta_ihtiyaci: ihtiyac, oneri,
+      plaka: i.plaka, ad: i.ad, bolge: i.bolge, ort_teslim_saat: i.ort_teslim_saat, kargo_maliyet_endeksi: i.kargo_maliyet_endeksi,
+      gelal_nokta: i.gelal_nokta, gelal_100bin: i.gelal_100bin, akilli_dolap: i.akilli_dolap, buyume_orani: i.buyume_orani,
+      skor: yuvarla(skor * 100, 0), ek_nokta: ihtiyac,
+      oneri: skor >= 0.6 ? 'Gel-Al + Express öncelikli' : skor >= 0.45 ? 'Gel-Al noktası ekle' : 'Mevcut ağı koru',
     };
-  }).sort((a, b) => b.oncelik_skoru - a.oncelik_skoru);
+  }).sort((x, y) => y.skor - x.skor);
+  const oncelikli = liste.filter((l) => l.skor >= 60);
+  const ilk10 = liste.slice(0, 10);
+  const bolge = {};
+  iller.forEach((i) => {
+    const b = (bolge[i.bolge] ||= { bolge: i.bolge, hacim: 0, teslimX: 0, gelal_nokta: 0, ek_nokta: 0 });
+    b.hacim += i.hacim_milyar_tl; b.teslimX += i.ort_teslim_saat * i.hacim_milyar_tl; b.gelal_nokta += i.gelal_nokta;
+    b.ek_nokta += liste.find((l) => l.plaka === i.plaka).ek_nokta;
+  });
+  return {
+    ozet: {
+      tr_teslim: TR_TESLIM, tr_yogunluk: yuvarla(trYogunluk, 1),
+      darbogaz_il: iller.filter((i) => i.ort_teslim_saat > 55).length,
+      oncelikli_il: oncelikli.length, ek_nokta_ilk10: toplam(ilk10, (l) => l.ek_nokta),
+    },
+    karar: `Express ve Gel-Al yatırımına önce ${liste.slice(0, 3).map((l) => l.ad).join(', ')} illerinden başlayın. `
+      + `İlk 10 ilde toplam ${fmt(toplam(ilk10, (l) => l.ek_nokta), 0)} yeni Gel-Al noktası, teslim süresini Türkiye ortalamasına (${fmt(TR_TESLIM)} sa) yaklaştırır.`,
+    bolgeler: Object.values(bolge).map((b) => ({ bolge: b.bolge, ort_teslim_saat: yuvarla(b.teslimX / b.hacim, 1), gelal_nokta: b.gelal_nokta, ek_nokta: b.ek_nokta }))
+      .sort((x, y) => y.ort_teslim_saat - x.ort_teslim_saat),
+    iller: liste,
+  };
 }
 
-// Yeni Gel-Al noktalarını açgözlü (greedy) yöntemle dağıtır: her adımda
-// (öncelik skoru)^2 x (kalan ihtiyaç oranı) en yüksek ile bir nokta verilir. Böylece
-// hem öncelikli iller öne geçer hem de tek bir il tüm kaynağı almaz (azalan getiri).
-function gelalDagit(oncelikler, yeniNokta) {
-  const durum = oncelikler.filter((i) => i.ek_nokta_ihtiyaci > 0).map((i) => ({ ...i, eklenen: 0 }));
-  const fayda = (i) => (i.oncelik_skoru / 100) ** 2 * (1 - i.eklenen / i.ek_nokta_ihtiyaci);
-  for (let n = 0; n < yeniNokta; n++) {
-    let enIyi = null, f = 0;
-    durum.forEach((i) => { const v = fayda(i); if (v > f) { f = v; enIyi = i; } });
-    if (!enIyi) break; // tüm ihtiyaç karşılandı
-    enIyi.eklenen++;
-  }
-  return durum.filter((i) => i.eklenen > 0).map((i) => {
-    const yeniToplam = i.gelal_nokta + i.eklenen;
-    return {
-      plaka: i.plaka, ad: i.ad, bolge: i.bolge, mevcut: i.gelal_nokta, eklenen: i.eklenen, yeni_toplam: yeniToplam,
-      talep_once: yuvarla((i.hacim_milyar_tl * 1000) / i.gelal_nokta, 1),
-      talep_sonra: yuvarla((i.hacim_milyar_tl * 1000) / yeniToplam, 1),
-      // Gel-Al teslimi ev adresine göre ~%10-15 daha hızlıdır varsayımıyla, nokta artışının ortalama teslim süresine etkisi
-      teslim_once: i.ort_teslim_saat,
-      teslim_sonra: yuvarla(i.ort_teslim_saat * (1 - 0.12 * (i.eklenen / yeniToplam)), 1),
-    };
-  }).sort((a, b) => b.eklenen - a.eklenen);
-}
-
-/* ------------------------------------------------------------------ *
- * 4) Satıcı çekme: üretim potansiyeli yüksek, satıcı sayısı düşük iller
- * ------------------------------------------------------------------ */
+/* ================================================================== *
+ * S4 - Satıcı çekme: üretimi güçlü, satıcısı az iller
+ *   Açık oranı = ihracat payı / satıcı payı  (>1: üretimine göre az satıcı)
+ *   Skor = 0,5 × açık + 0,3 × üretim + 0,2 × büyüme  → 1-3 puan indirim
+ *   (Büyükşehirler satıcı merkezi olduğu için kapsam dışıdır.)
+ * ================================================================== */
 function saticiTesvik(iller) {
-  const toplamSatici = toplam(iller, (i) => i.tahmini_satici_sayisi);
-  const aday = iller.map((i) => {
-    const saticiPayi = (i.tahmini_satici_sayisi / toplamSatici) * 100;
-    return { ...i, satici_sayi_payi: saticiPayi, acik_orani: i.ihracat_payi / saticiPayi };
+  const tIhr = toplam(iller, (i) => i.ihracat_milyon_usd), tSat = toplam(iller, (i) => i.satici_sayisi);
+  const veri = iller.map((i) => {
+    const uretim = (i.ihracat_milyon_usd / tIhr) * 100, satici = (i.satici_sayisi / tSat) * 100;
+    return { ...i, uretim_payi: uretim, satici_payi: satici, acik: uretim / satici };
   });
-  const filtre = aday.filter((i) => !BUYUKSEHIR.includes(i.plaka));
-  const nAcik = minMax(filtre, (i) => Math.log(i.acik_orani));
-  const nUretim = minMax(filtre, (i) => Math.log(i.ihracat_payi));
-  const nBuyume = minMax(filtre, (i) => i.buyume_orani);
-  return aday.map((i) => {
-    const bs = BUYUKSEHIR.includes(i.plaka);
-    const skor = bs ? 0 : 0.5 * nAcik(i) + 0.3 * nUretim(i) + 0.2 * nBuyume(i);
-    let indirim = 0;
-    if (!bs && i.acik_orani > 1) indirim = skor >= 0.7 ? 3 : skor >= 0.55 ? 2 : skor >= 0.4 ? 1 : 0;
+  const aday = veri.filter((i) => !i.buyuksehir);
+  const nAcik = normalize(aday, (i) => Math.log(i.acik));
+  const nUretim = normalize(aday, (i) => Math.log(i.uretim_payi));
+  const nBuyume = normalize(aday, (i) => i.buyume_orani);
+  const liste = aday.map((i) => {
+    const skor = 0.5 * nAcik(i) + 0.3 * nUretim(i) + 0.2 * nBuyume(i);
+    const puan = i.acik <= 1 ? 0 : skor >= 0.7 ? 3 : skor >= 0.55 ? 2 : skor >= 0.4 ? 1 : 0;
     return {
-      plaka: i.plaka, ad: i.ad, bolge: i.bolge, anadolu: i.bolge !== 'Marmara',
-      ihracat_milyon_usd: i.ihracat_milyon_usd, ihracat_payi: yuvarla(i.ihracat_payi, 2), ihracat_veri_turu: i.ihracat_veri_turu,
-      tahmini_satici_sayisi: i.tahmini_satici_sayisi, satici_sayi_payi: yuvarla(i.satici_sayi_payi, 2),
-      acik_orani: yuvarla(i.acik_orani, 2), buyume_orani: i.buyume_orani,
-      tesvik_skoru: yuvarla(skor * 100, 1), komisyon_indirimi_puan: indirim,
-      tesvik_paketi: indirim >= 3 ? 'İlk 3 ay komisyon indirimi + ücretsiz kargo entegrasyonu + KOBİ eğitimi'
-        : indirim === 2 ? 'Komisyon indirimi + Trendyol Express ile kargo desteği'
-        : indirim === 1 ? 'Komisyon indirimi (yeni satıcılar için)' : '-',
+      plaka: i.plaka, ad: i.ad, bolge: i.bolge, satici_sayisi: i.satici_sayisi, ihracat_milyon_usd: i.ihracat_milyon_usd,
+      uretim_payi: yuvarla(i.uretim_payi, 2), satici_payi: yuvarla(i.satici_payi, 2), acik: yuvarla(i.acik, 2),
+      skor: yuvarla(skor * 100, 0), indirim_puan: puan,
+      paket: puan === 3 ? 'Komisyon −3 puan + ücretsiz kargo entegrasyonu + KOBİ eğitimi'
+        : puan === 2 ? 'Komisyon −2 puan + Express kargo desteği' : puan === 1 ? 'Komisyon −1 puan (yeni satıcı)' : '—',
     };
-  }).sort((a, b) => b.tesvik_skoru - a.tesvik_skoru);
+  }).sort((x, y) => y.skor - x.skor);
+  const tesvik = liste.filter((l) => l.indirim_puan > 0);
+  const bolge = {};
+  iller.forEach((i) => { bolge[i.bolge] = (bolge[i.bolge] || 0) + i.satici_sayisi; });
+  return {
+    ozet: { toplam_satici: tSat, tesvik_il: tesvik.length, uc_puan: tesvik.filter((t) => t.indirim_puan === 3).length, ilk: tesvik[0] },
+    karar: `Komisyon indirimi ${tesvik.length} ilde uygulanmalı. En güçlü adaylar ${tesvik.slice(0, 3).map((t) => `${t.ad} (−${t.indirim_puan} puan)`).join(', ')}: `
+      + `üretim güçlerine göre platformda çok az satıcıları var.`,
+    bolgeler: Object.entries(bolge).map(([ad, s]) => ({ bolge: ad, satici_sayisi: s, pay: yuvarla((s / tSat) * 100, 1) })).sort((x, y) => y.satici_sayisi - x.satici_sayisi),
+    iller: liste,
+  };
 }
 
-/* ------------------------------------------------------------------ *
- * 5) Kategori önceliklendirme matrisi ve stok ağırlıkları
- * ------------------------------------------------------------------ */
-function kategoriMatrisi(kategoriler, talepler, { baslangicAy = 1, ufuk = 6, agirliklar = {} } = {}) {
-  const w = { hacim: 0.35, buyume: 0.35, marj: 0.3, ...agirliklar };
-  const veri = kategoriler.map((k) => ({ ...k, net_katki: yuvarla(k.ort_komisyon_orani * (1 - k.iade_orani / 100), 2) }));
-  const nH = minMax(veri, (k) => Math.log(k.hacim_milyar_tl));
-  const nB = minMax(veri, (k) => k.buyume_tahmini);
-  const nM = minMax(veri, (k) => k.net_katki);
-  const medB = [...veri].map((k) => k.buyume_tahmini).sort((a, b) => a - b)[Math.floor(veri.length / 2)];
-  const medM = [...veri].map((k) => k.net_katki).sort((a, b) => a - b)[Math.floor(veri.length / 2)];
-  const toplamHacim = toplam(veri, (k) => k.hacim_milyar_tl);
-
-  const aylar = Array.from({ length: ufuk }, (_, t) => ((baslangicAy - 1 + t) % 12) + 1);
-  const projeksiyon = veri.map((k) => {
-    const sezon = talepler.filter((t) => t.kategori_id === k.id);
-    return aylar.reduce((a, ay, t) => {
-      const c = sezon.find((s) => s.ay === ay)?.sezon_katsayisi ?? 1;
-      return a + (k.hacim_milyar_tl / 12) * c * (1 + k.buyume_tahmini / 100) ** ((t + 1) / 12);
-    }, 0);
+/* ================================================================== *
+ * S5 - Kategori önceliği ve stok
+ *   Matris: büyüme (x) × net katkı (y), eşik = medyan
+ *   Öncelik skoru = 0,35 hacim + 0,35 büyüme + 0,30 net katkı
+ *   Stok önerisi: önümüzdeki 6 ayın sezon katsayıları ve büyümeyle
+ *   projekte edilen talep payı, bugünkü paya göre ±%3'ten fazla değişirse.
+ * ================================================================== */
+function kategoriMatrisi(kategoriler, sezon, baslangicAy, ufuk = 6) {
+  const nH = normalize(kategoriler, (k) => Math.log(k.hacim_milyar_tl));
+  const nB = normalize(kategoriler, (k) => k.buyume_orani);
+  const nM = normalize(kategoriler, (k) => k.net_katki);
+  const mB = medyan(kategoriler.map((k) => k.buyume_orani)), mM = medyan(kategoriler.map((k) => k.net_katki));
+  const tHacim = toplam(kategoriler, (k) => k.hacim_milyar_tl);
+  const aylar = Array.from({ length: ufuk }, (_, t) => (baslangicAy - 1 + t) % 12);
+  const proj = kategoriler.map((k) => {
+    const s = sezon.find((x) => x.id === k.id)?.aylar || [];
+    return toplam(aylar.map((ay, t) => (k.hacim_milyar_tl / 12) * (s[ay] ?? 1) * (1 + k.buyume_orani / 100) ** ((t + 1) / 12)));
   });
-  const toplamProj = toplam(projeksiyon);
-
-  return veri.map((k, idx) => {
-    const yuksekB = k.buyume_tahmini >= medB, yuksekM = k.net_katki >= medM;
-    const ceyrek = yuksekB && yuksekM ? 'Yıldız' : yuksekB ? 'Hızlı Büyüyen' : yuksekM ? 'Nakit Üretici' : 'İzlenecek';
-    const stokPayi = (projeksiyon[idx] / toplamProj) * 100;
-    const mevcutPay = (k.hacim_milyar_tl / toplamHacim) * 100;
-    const fark = stokPayi - mevcutPay;
-    const goreliDegisim = (stokPayi / mevcutPay - 1) * 100;
+  const tProj = toplam(proj);
+  const liste = kategoriler.map((k, idx) => {
+    const hB = k.buyume_orani >= mB, hM = k.net_katki >= mM;
+    const mevcut = (k.hacim_milyar_tl / tHacim) * 100, gelecek = (proj[idx] / tProj) * 100;
+    const degisim = (gelecek / mevcut - 1) * 100;
     return {
-      ...k, ceyrek,
-      oncelik_skoru: yuvarla((w.hacim * nH(k) + w.buyume * nB(k) + w.marj * nM(k)) * 100, 1),
-      mevcut_pay: yuvarla(mevcutPay, 1), stok_payi: yuvarla(stokPayi, 1), fark: yuvarla(fark, 2), goreli_degisim: yuvarla(goreliDegisim, 1),
-      projeksiyon_milyar_tl: yuvarla(projeksiyon[idx], 1),
-      stok_onerisi: goreliDegisim > 3 ? 'Stoğu artır' : goreliDegisim < -3 ? 'Stoğu azalt' : 'Koru',
+      id: k.id, ad: k.ad, hacim_milyar_tl: k.hacim_milyar_tl, buyume_orani: k.buyume_orani, net_katki: k.net_katki,
+      iade_orani: k.iade_orani, komisyon_orani: k.komisyon_orani, veri_turu: k.veri_turu,
+      ceyrek: hB && hM ? 'Yıldız' : hB ? 'Büyüyen' : hM ? 'Nakit' : 'İzle',
+      skor: yuvarla((0.35 * nH(k) + 0.35 * nB(k) + 0.3 * nM(k)) * 100, 0),
+      stok_degisim: yuvarla(degisim, 1),
+      stok: degisim > 3 ? 'Artır' : degisim < -3 ? 'Azalt' : 'Koru',
     };
-  }).sort((a, b) => b.oncelik_skoru - a.oncelik_skoru);
-}
-
-/* ------------------------------------------------------------------ *
- * 6) İl segmentasyonu ve karar paketi (Karar Merkezi)
- *    Pazar büyüklüğü (hacim) x büyüme hızı -> 4 taktik segment
- * ------------------------------------------------------------------ */
-const SEGMENTLER = {
-  'Yıldız Pazar': { renk: 's1', strateji: 'Agresif büyüme', aciklama: 'Büyük ve hızlı büyüyen pazar: payı büyütmek için yatırımı artır.',
-    taktikler: ['Reklam bütçesini hacim payının üzerine çıkar', 'Trendyol Express kapasitesini ve akıllı dolapları artır', 'Bölgeye özel Efsane Kasım ve bayram kampanyaları kur'] },
-  'Kale Pazar': { renk: 's2', strateji: 'Payı koru, verimliliği artır', aciklama: 'Büyük ama büyümesi yavaşlayan olgun pazar: sadakat ve sepet büyüklüğüne odaklan.',
-    taktikler: ['Reklamda verimlilik: bütçe payını hacim payının altında tut', 'Sadakat programı ve çapraz satışla sepet tutarını artır', 'Aynı gün / ertesi gün teslimat ile rakiplerden ayrış'] },
-  'Yükselen Pazar': { renk: 's3', strateji: 'Erken giriş', aciklama: 'Küçük ama hızlı büyüyen pazar: rakiplerden önce marka bilinirliği ve altyapı kur.',
-    taktikler: ['Farkındalık reklamı ve yerel influencer iş birlikleri', 'Gel-Al esnaf noktalarıyla teslimat süresini kısalt', 'Taksit ve kapıda ödeme seçeneklerini öne çıkar'] },
-  'Niş Pazar': { renk: 's4', strateji: 'Düşük maliyetli büyüme', aciklama: 'Küçük ve yavaş büyüyen pazar: hedefli, düşük maliyetli araçlar kullan.',
-    taktikler: ['Yalnızca performans (dönüşüm) reklamı', 'Bölgesel favori ürünle kampanya', 'Ücretsiz kargo eşiğiyle sepet birleştirme'] },
-};
-const medyanAl = (d) => { const s = [...d].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
-
-function segmentle(iller) {
-  const mH = medyanAl(iller.map((i) => i.hacim_milyar_tl));
-  const mB = medyanAl(iller.map((i) => i.buyume_orani));
+  }).sort((x, y) => y.skor - x.skor);
+  const artir = liste.filter((k) => k.stok === 'Artır');
   return {
-    esik: { hacim: mH, buyume: mB },
-    iller: iller.map((i) => {
-      const buyuk = i.hacim_milyar_tl >= mH, hizli = i.buyume_orani >= mB;
-      const segment = buyuk && hizli ? 'Yıldız Pazar' : buyuk ? 'Kale Pazar' : hizli ? 'Yükselen Pazar' : 'Niş Pazar';
-      return { ...i, segment, lojistik_darbogaz: i.ort_teslim_saat > 55 };
-    }),
+    esik: { buyume: mB, net_katki: mM },
+    donem: `${AYLAR[aylar[0]]} – ${AYLAR[aylar[aylar.length - 1]]}`,
+    ozet: {
+      birinci: liste[0],
+      hizli: [...liste].sort((x, y) => y.buyume_orani - x.buyume_orani)[0],
+      karli: [...liste].sort((x, y) => y.net_katki - x.net_katki)[0],
+    },
+    karar: `Öncelikli kategoriler ${liste.slice(0, 2).map((k) => kisaAd(k.ad)).join(' ve ')}. `
+      + (artir.length ? `Önümüzdeki 6 ayda stoğu artırılacaklar: ${artir.map((k) => kisaAd(k.ad)).join(', ')}.` : 'Önümüzdeki 6 ayda stok dağılımı korunabilir.'),
+    kategoriler: liste,
   };
 }
 
-const AYLAR_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+// ---- yardımcılar ----
+function kisaAd(ad) { return ad.split(/[,/]/)[0].trim(); }
+function fmt(v, b = 1) { return Number(v).toLocaleString('tr-TR', { minimumFractionDigits: b, maximumFractionDigits: b }); }
+function iso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function tarihTR(s) { return new Date(s).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }); }
 
-/**
- * secim: { plaka } | { bolge } | {}  ->  seçilen alan için göstergeler, kıyas, projeksiyon ve aksiyon listesi
- * ctx: { iller (segmentli), butce, lojistik, satici, kategori, plan, mevsim, bugun }
- */
-function kararPaketi(secim, ctx) {
-  const { iller, butce, lojistik, satici, kategori, plan, mevsim } = ctx;
-  const bugun = ctx.bugun || new Date();
-  const kapsam = secim.plaka ? iller.filter((i) => i.plaka === secim.plaka)
-    : secim.bolge ? iller.filter((i) => i.bolge === secim.bolge) : iller;
-  if (!kapsam.length) return null;
-  const tur = secim.plaka ? 'il' : secim.bolge ? 'bolge' : 'turkiye';
-  const ad = tur === 'il' ? kapsam[0].ad : tur === 'bolge' ? secim.bolge : 'Türkiye';
-
-  const tNufus = toplam(iller, (i) => i.nufus), tHacim = toplam(iller, (i) => i.hacim_milyar_tl);
-  const tGelal = toplam(iller, (i) => i.gelal_nokta), tSatici = toplam(iller, (i) => i.tahmini_satici_sayisi);
-  const nufus = toplam(kapsam, (i) => i.nufus), hacim = toplam(kapsam, (i) => i.hacim_milyar_tl);
-  const agirlikli = (f) => toplam(kapsam, (i) => f(i) * i.hacim_milyar_tl) / hacim;
-  const butceMap = Object.fromEntries(butce.iller.map((b) => [b.plaka, b]));
-  const lojMap = Object.fromEntries(lojistik.map((l) => [l.plaka, l]));
-  const satMap = Object.fromEntries(satici.map((s) => [s.plaka, s]));
-  const kapsamButce = toplam(kapsam, (i) => butceMap[i.plaka].butce_milyon_tl);
-
-  const kpi = {
-    hacim_milyar_tl: yuvarla(hacim, 1),
-    pazar_payi: yuvarla(toplam(kapsam, (i) => i.alici_payi), 2),
-    nufus_payi: yuvarla((nufus / tNufus) * 100, 2),
-    buyume_orani: yuvarla(agirlikli((i) => i.buyume_orani), 1),
-    kisi_basi_tl: Math.round((hacim * 1e9) / nufus),
-    ort_teslim_saat: yuvarla(agirlikli((i) => i.ort_teslim_saat), 1),
-    gelal_nokta: toplam(kapsam, (i) => i.gelal_nokta),
-    akilli_dolap: toplam(kapsam, (i) => i.akilli_dolap),
-    satici_sayisi: toplam(kapsam, (i) => i.tahmini_satici_sayisi),
-    nufus,
-    onerilen_butce_milyon_tl: yuvarla(kapsamButce, 1),
-    butce_payi: yuvarla((kapsamButce / butce.toplamButce) * 100, 2),
-    il_sayisi: kapsam.length,
-  };
-  const tr = {
-    kisi_basi_tl: Math.round((tHacim * 1e9) / tNufus), buyume_orani: 52.2, ort_teslim_saat: 42.2,
-    gelal_100bin: (tGelal / tNufus) * 1e5, satici_100bin: (tSatici / tNufus) * 1e5,
-  };
-  // Türkiye = 100 kıyas endeksi (yüksek = iyi)
-  const kiyas = [
-    { ad: 'Kişi başı harcama', deger: (kpi.kisi_basi_tl / tr.kisi_basi_tl) * 100 },
-    { ad: 'Büyüme hızı', deger: (kpi.buyume_orani / tr.buyume_orani) * 100 },
-    { ad: 'Teslimat hızı', deger: (tr.ort_teslim_saat / kpi.ort_teslim_saat) * 100 },
-    { ad: 'Gel-Al yoğunluğu', deger: ((kpi.gelal_nokta / nufus) * 1e5 / tr.gelal_100bin) * 100 },
-    { ad: 'Satıcı yoğunluğu', deger: ((kpi.satici_sayisi / nufus) * 1e5 / tr.satici_100bin) * 100 },
-    { ad: 'Bütçe / hacim payı', deger: (kpi.butce_payi / kpi.pazar_payi) * 100 },
-  ].map((k) => ({ ...k, deger: yuvarla(k.deger, 0) }));
-
-  // 12 aylık talep projeksiyonu (BKM mevsimselliği x büyüme)
-  const baslangic = bugun.getMonth() + 1; // gelecek ay (0 tabanlı +1)
-  const projeksiyon = Array.from({ length: 12 }, (_, t) => {
-    const ayIdx = (baslangic + t) % 12, yil = bugun.getFullYear() + Math.floor((baslangic + t) / 12);
-    const f = mevsim[ayIdx]?.faktor ?? 1;
-    const deger = toplam(kapsam, (i) => (i.hacim_milyar_tl / 12) * f * (1 + i.buyume_orani / 100) ** ((t + 1) / 12));
-    const kampanya = plan.filter((p) => { const d = new Date(p.baslangic); return p.tur !== 'sezon' && d.getMonth() === ayIdx && d.getFullYear() === yil; }).map((p) => p.ad);
-    return { ay: `${AYLAR_TR[ayIdx].slice(0, 3)} ${String(yil).slice(2)}`, deger: yuvarla(deger, 2), kampanya };
-  });
-
-  // Segment dağılımı
-  const segmentSay = {};
-  kapsam.forEach((i) => { segmentSay[i.segment] = (segmentSay[i.segment] || 0) + 1; });
-
-  // ---------------- Aksiyonlar ----------------
-  const aksiyonlar = [];
-  const ekle = (a) => aksiyonlar.push(a);
-  const oncelikSira = { 'Yüksek': 0, 'Orta': 1, 'Düşük': 2 };
-  const fmt = (v, b = 1) => Number(v).toLocaleString('tr-TR', { minimumFractionDigits: b, maximumFractionDigits: b });
-  // Hazırlığa hâlâ zaman olan (en az 21 gün) ilk özel dönem / kampanya
-  const sonrakiKampanya = plan.find((p) => p.kalan_gun >= 21 && p.tur !== 'sezon') || plan[0];
-  const tarih = (t) => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
-  const enIyiKategoriler = kategori.slice(0, 2).map((k) => k.ad);
-
-  if (tur === 'il') {
-    const i = kapsam[0], b = butceMap[i.plaka], l = lojMap[i.plaka], st = satMap[i.plaka];
-    const seg = SEGMENTLER[i.segment];
-    // Reklam
-    const hedefPay = i.alici_payi * ((1 + i.buyume_orani / 100) / 1.522);
-    ekle({ alan: 'Reklam', ikon: 'para', oncelik: b.yatirim_carpani >= 1.5 ? 'Yüksek' : b.yatirim_carpani >= 1 ? 'Orta' : 'Düşük',
-      baslik: b.yatirim_carpani >= 1 ? `Reklam bütçesini ${fmt(b.butce_milyon_tl, 1)} mn ₺'ye çıkar` : `Reklam bütçesini ${fmt(b.butce_milyon_tl, 1)} mn ₺ ile verimli tut`,
-      aciklama: `Önerilen bütçe payı %${fmt(b.butce_payi, 2)}, pazar payı %${fmt(i.alici_payi, 2)} (${fmt(b.yatirim_carpani, 2)}×). Türkiye sıralaması ${b.sira}/81.`,
-      hedef: hedefPay >= i.alici_payi ? `Beklenen: 12 ayda pazar payı %${fmt(i.alici_payi, 2)} → %${fmt(hedefPay, 2)}`
-        : `Büyüme farkıyla pay %${fmt(hedefPay, 2)}'ye gerileyebilir; sadakatle kaybı sınırla` });
-    // Lojistik
-    ekle({ alan: 'Lojistik', ikon: 'kamyon', oncelik: l.oncelik_skoru >= 60 ? 'Yüksek' : l.oncelik_skoru >= 45 ? 'Orta' : 'Düşük',
-      baslik: l.ek_nokta_ihtiyaci > 0 ? `${l.ek_nokta_ihtiyaci} yeni Gel-Al noktası aç` : l.oneri,
-      aciklama: `Ortalama teslim ${fmt(i.ort_teslim_saat)} sa (Türkiye 42,2). Nokta başına talep ${fmt(l.nokta_basina_talep)} mn ₺. ${i.akilli_dolap ? i.akilli_dolap + ' akıllı dolap var.' : 'Akıllı dolap yok.'}`,
-      hedef: i.ort_teslim_saat > 42.2 ? `Teslim süresini ${fmt(i.ort_teslim_saat)} → ${fmt(Math.max(42.2, i.ort_teslim_saat * 0.88))} saate indir` : 'Teslim süresini ülke ortalamasının altında tut' });
-    // Satıcı
-    if (st.komisyon_indirimi_puan > 0) ekle({ alan: 'Satıcı', ikon: 'magaza', oncelik: st.komisyon_indirimi_puan >= 3 ? 'Yüksek' : st.komisyon_indirimi_puan === 2 ? 'Orta' : 'Düşük',
-      baslik: `Yeni satıcılara ${st.komisyon_indirimi_puan} puan komisyon indirimi`,
-      aciklama: `İhracat payı %${fmt(st.ihracat_payi, 2)}, satıcı payı %${fmt(st.satici_sayi_payi, 2)}: üretimine göre ${fmt(st.acik_orani)} kat az satıcı. ${st.tesvik_paketi}.`,
-      hedef: `Satıcı sayısını ${fmt(i.tahmini_satici_sayisi, 0)} → ${fmt(Math.round(i.tahmini_satici_sayisi * (1 + 0.1 * st.komisyon_indirimi_puan)), 0)} (+%${st.komisyon_indirimi_puan * 10})` });
-    else ekle({ alan: 'Satıcı', ikon: 'magaza', oncelik: 'Düşük', baslik: 'Komisyon indirimi gerekmiyor',
-      aciklama: `Satıcı sayısı üretim gücüyle uyumlu (açık oranı ${fmt(st.acik_orani, 2)}). Standart KOBİ eğitimleri yeterli.`, hedef: 'Mevcut satıcı tabanını koru' });
-    // Kampanya
-    ekle({ alan: 'Kampanya', ikon: 'takvim', oncelik: sonrakiKampanya.kalan_gun <= 60 ? 'Yüksek' : 'Orta',
-      baslik: `${sonrakiKampanya.ad}: "${i.favori_urun}" odaklı bölgesel kampanya`,
-      aciklama: `${sonrakiKampanya.kalan_gun} gün kaldı; hazırlık ${tarih(sonrakiKampanya.hazirlik_baslangic)} tarihinde başlamalı. Ödeme: ${sonrakiKampanya.odeme.secenekler[0]}. ${i.bolge} bölgesinde en çok satan ürün: ${i.favori_urun}.`,
-      hedef: `Kampanya döneminde ${i.favori_kategori} satışlarını öne çıkar` });
-    // Strateji
-    ekle({ alan: 'Strateji', ikon: 'hedef', oncelik: 'Orta', baslik: `${i.segment}: ${seg.strateji}`, aciklama: seg.aciklama, hedef: seg.taktikler.join(' · ') });
-  } else {
-    const kb = kapsam.map((i) => butceMap[i.plaka]).sort((a, b) => b.yatirim_carpani * Math.sqrt(b.butce_milyon_tl) - a.yatirim_carpani * Math.sqrt(a.butce_milyon_tl));
-    const artir = kb.filter((b) => b.yatirim_carpani > 1).slice(0, 3);
-    const bs = kapsam.filter((i) => [34, 6, 35].includes(i.plaka));
-    if (tur === 'turkiye') {
-      ekle({ alan: 'Reklam', ikon: 'para', oncelik: 'Yüksek', baslik: `Bütçenin %${fmt(butce.ozet.buyuksehir_payi)}'ini büyükşehirlere, %${fmt(butce.ozet.anadolu_payi)}'ini diğer illere ayır`,
-        aciklama: `Büyükşehirler hacmin %${fmt(butce.ozet.buyuksehir_hacim_payi, 0)}'ini oluşturuyor ama büyümeleri yavaş. Yatırımı en çok artırılacak iller: ${artir.map((b) => b.ad).join(', ')}.`,
-        hedef: 'Anadolu illerinin pazar payını 12 ayda artır' });
-    } else {
-      ekle({ alan: 'Reklam', ikon: 'para', oncelik: kpi.butce_payi > kpi.pazar_payi * 1.2 ? 'Yüksek' : 'Orta',
-        baslik: `${ad} bölgesine ${fmt(kapsamButce, 1)} mn ₺ reklam bütçesi`,
-        aciklama: `Bütçe payı %${fmt(kpi.butce_payi, 1)}, pazar payı %${fmt(kpi.pazar_payi, 1)}. ${bs.length ? 'Büyükşehir: ' + bs.map((x) => x.ad).join(', ') + '. ' : ''}Yatırımı artırılacak iller: ${artir.map((b) => b.ad).join(', ') || '-'}.`,
-        hedef: 'Bölgenin pazar payını büyüme farkıyla artır' });
-    }
-    const lj = kapsam.map((i) => lojMap[i.plaka]).sort((a, b) => b.oncelik_skoru - a.oncelik_skoru).slice(0, 3);
-    ekle({ alan: 'Lojistik', ikon: 'kamyon', oncelik: lj[0].oncelik_skoru >= 60 ? 'Yüksek' : 'Orta',
-      baslik: `Gel-Al / Express önceliği: ${lj.map((l) => l.ad).join(', ')}`,
-      aciklama: lj.map((l) => `${l.ad} ${fmt(l.ort_teslim_saat)} sa${l.ek_nokta_ihtiyaci ? ', +' + l.ek_nokta_ihtiyaci + ' nokta' : ''}`).join(' · '),
-      hedef: `Ortalama teslim ${fmt(kpi.ort_teslim_saat)} sa → ${fmt(Math.max(36, kpi.ort_teslim_saat * 0.9))} sa` });
-    const sa = kapsam.map((i) => satMap[i.plaka]).filter((s) => s.komisyon_indirimi_puan > 0).sort((a, b) => b.tesvik_skoru - a.tesvik_skoru).slice(0, 3);
-    ekle({ alan: 'Satıcı', ikon: 'magaza', oncelik: sa.length ? 'Yüksek' : 'Düşük',
-      baslik: sa.length ? `Komisyon indirimi: ${sa.map((s) => `${s.ad} (−${s.komisyon_indirimi_puan})`).join(', ')}` : 'Bu bölgede komisyon indirimi gerekmiyor',
-      aciklama: sa.length ? 'Üretim (ihracat) gücüne göre platformda az satıcısı olan iller. KOBİ ve yerel üreticiler için teşvik paketi uygula.' : 'Satıcı sayıları üretim gücüyle uyumlu.',
-      hedef: sa.length ? 'Teşvikli illerde satıcı sayısını 12 ayda %20-30 artır' : 'Mevcut satıcı tabanını koru' });
-    const fav = tur === 'bolge' ? kapsam[0] : null;
-    ekle({ alan: 'Kampanya', ikon: 'takvim', oncelik: sonrakiKampanya.kalan_gun <= 60 ? 'Yüksek' : 'Orta',
-      baslik: `${sonrakiKampanya.ad}: hazırlığa ${tarih(sonrakiKampanya.hazirlik_baslangic)} tarihinde başla`,
-      aciklama: `${sonrakiKampanya.kalan_gun} gün kaldı. Öne çıkacak kategoriler: ${sonrakiKampanya.one_cikan_kategoriler.map((k) => k.ad).join(', ')}. Ödeme: ${sonrakiKampanya.odeme.secenekler.slice(0, 2).join('; ')}.${fav ? ` Bölgenin favori ürünü: ${fav.favori_urun}.` : ''}`,
-      hedef: 'Kampanya dönemi hacmini geçen yılın üzerine taşı' });
-    ekle({ alan: 'Kategori', ikon: 'kutu', oncelik: 'Orta', baslik: `Stok önceliği: ${enIyiKategoriler.join(' ve ')}`,
-      aciklama: kategori.filter((k) => k.stok_onerisi === 'Stoğu artır').map((k) => k.ad).join(', ') + ' için stok artırılmalı.' + (fav ? ` ${fav.bolge} bölgesinde ${fav.favori_kategori} ağırlığı yüksek tutulmalı.` : ''),
-      hedef: 'Stok devir hızını artır, stoksuz kalma oranını düşür' });
-  }
-  aksiyonlar.sort((a, b) => oncelikSira[a.oncelik] - oncelikSira[b.oncelik]);
-
-  // Sıralama tablosu (bölge / Türkiye)
-  const siralama = tur === 'il' ? [] : kapsam.map((i) => ({
-    plaka: i.plaka, ad: i.ad, bolge: i.bolge, segment: i.segment, lojistik_darbogaz: i.lojistik_darbogaz,
-    hacim_milyar_tl: i.hacim_milyar_tl, buyume_orani: i.buyume_orani, ort_teslim_saat: i.ort_teslim_saat,
-    butce_milyon_tl: butceMap[i.plaka].butce_milyon_tl, yatirim_carpani: butceMap[i.plaka].yatirim_carpani,
-    lojistik_skoru: lojMap[i.plaka].oncelik_skoru, komisyon_indirimi: satMap[i.plaka].komisyon_indirimi_puan,
-  })).sort((a, b) => b.butce_milyon_tl - a.butce_milyon_tl);
-
-  const il = tur === 'il' ? kapsam[0] : null;
-  return {
-    tur, ad, bolge: il ? il.bolge : secim.bolge || null,
-    segment: il ? { ad: il.segment, ...SEGMENTLER[il.segment], lojistik_darbogaz: il.lojistik_darbogaz } : null,
-    favori: il ? { urun: il.favori_urun, kategori: il.favori_kategori } : tur === 'bolge' ? { urun: kapsam[0].favori_urun, kategori: kapsam[0].favori_kategori } : null,
-    veri_turu: il ? il.eticaret_veri_turu : null,
-    kpi, tr, kiyas, projeksiyon, segment_dagilimi: segmentSay, aksiyonlar, siralama,
-  };
-}
-
-module.exports = { SEGMENTLER, segmentle, kararPaketi, gelalDagit, butceDagitimi, mevsimsellik, kampanyaTakvimi, lojistikOnceligi, saticiTesvik, kategoriMatrisi };
+module.exports = { butceDagitimi, kampanyaPlani, lojistikOnceligi, saticiTesvik, kategoriMatrisi, TR_BUYUME, TR_TESLIM };
