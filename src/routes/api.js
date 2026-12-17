@@ -1,6 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const kds = require('../services/kds');
+const senaryo = require('../services/senaryo');
 
 const router = express.Router();
 const sar = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -97,6 +98,86 @@ router.get('/il/:plaka', sar(async (req, res) => {
       gelal_100bin: +((t((i) => i.gelal_nokta) / tNufus) * 1e5).toFixed(1),
     },
   });
+}));
+
+// =====================================================================
+// SENARYO ANALİZİ (6 ay / 12 ay)
+// =====================================================================
+// Model girdileri sık değişmez; kaydırıcı sürüklenirken veritabanını yormamak için 60 sn önbellek
+let senaryoOnbellek = null;
+async function senaryoVerisi() {
+  if (senaryoOnbellek && Date.now() - senaryoOnbellek.zaman < 60000) return senaryoOnbellek.veri;
+  const [il, { kategoriler, sezon }, kp, [[yillik], [piyasalar], [tanimlar], [varsayimlar], [kampanyalar]]] = await Promise.all([
+    iller(), kategoriVerisi(), kampanya(),
+    Promise.all([
+      db.query('SELECT yil, hacim_milyar_tl FROM yillik_eticaret ORDER BY yil'),
+      db.query('SELECT * FROM piyasa_senaryolari ORDER BY sira'),
+      db.query('SELECT * FROM senaryo_parametreleri ORDER BY id'),
+      db.query('SELECT soru, anahtar, deger, birim, aciklama FROM model_varsayimlari ORDER BY soru, anahtar'),
+      db.query("SELECT ad, tur, DATE_FORMAT(baslangic, '%Y-%m-%d') AS baslangic, DATE_FORMAT(bitis, '%Y-%m-%d') AS bitis FROM kampanya_donemleri"),
+    ]),
+  ]);
+  const veri = { iller: il, kategoriler, sezon, mevsim: kp.mevsim, kampanyalar, yillik, piyasalar, tanimlar, varsayimlar };
+  senaryoOnbellek = { zaman: Date.now(), veri };
+  return veri;
+}
+const SORULAR = ['S1', 'S2', 'S3', 'S4', 'S5'];
+const jsonOku = (x) => (typeof x === 'string' ? JSON.parse(x) : x || {}); // MariaDB JSON'u metin döndürür
+
+// Ekranların kaydırıcı tanımları, piyasa senaryoları ve model varsayımları
+router.get('/senaryo/tanim', sar(async (req, res) => {
+  const v = await senaryoVerisi();
+  res.json({
+    piyasalar: v.piyasalar, parametreler: v.tanimlar, varsayimlar: v.varsayimlar, metrikler: senaryo.METRIKLER,
+    kategoriler: v.kategoriler.map((k) => ({ id: k.id, ad: k.ad })),
+  });
+}));
+
+// Verilen parametrelerle 6 / 12 aylık sonuçları üç piyasa senaryosunda hesaplar
+router.post('/senaryo/hesapla', sar(async (req, res) => {
+  const { soru, parametreler } = req.body || {};
+  if (soru !== 'GENEL' && !SORULAR.includes(soru)) return res.status(400).json({ hata: 'Geçersiz soru.' });
+  res.json(senaryo.hesapla(soru, parametreler || {}, await senaryoVerisi()));
+}));
+
+// Kayıtlı senaryolar: sonuçlar her istekte güncel modelle yeniden hesaplanır
+router.get('/senaryolar', sar(async (req, res) => {
+  const soru = req.query.soru;
+  if (soru && !SORULAR.includes(soru)) return res.status(400).json({ hata: 'Geçersiz soru.' });
+  const [satirlar] = await db.query(
+    `SELECT id, soru, ad, piyasa_kodu, piyasa_adi, parametreler, aciklama, olusturan_id, olusturan,
+            DATE_FORMAT(olusturma_tarihi, '%Y-%m-%d %H:%i') AS tarih
+     FROM v_senaryolar ${soru ? 'WHERE soru = ?' : ''} ORDER BY soru, id`, soru ? [soru] : []);
+  const v = await senaryoVerisi();
+  const ben = req.session.yonetici;
+  res.json(satirlar.map((s) => {
+    const h = senaryo.hesapla(s.soru, jsonOku(s.parametreler), v);
+    return { ...s, parametreler: h.parametreler, metrikler: h.metrikler,
+      sonuc: h.sonuclar[s.piyasa_kodu]?.metrikler, aralik: { kotumser: h.sonuclar.kotumser?.metrikler, iyimser: h.sonuclar.iyimser?.metrikler },
+      silinebilir: s.olusturan_id === ben.id || ben.rol === 'direktor' };
+  }));
+}));
+
+router.post('/senaryolar', sar(async (req, res) => {
+  const { soru, ad, piyasa_kodu: pk = 'baz', parametreler, aciklama } = req.body || {};
+  if (!SORULAR.includes(soru)) return res.status(400).json({ hata: 'Geçersiz soru.' });
+  const temizAd = String(ad || '').trim().slice(0, 80);
+  if (!temizAd) return res.status(400).json({ hata: 'Senaryoya bir ad verin.' });
+  const v = await senaryoVerisi();
+  if (!v.piyasalar.some((x) => x.kod === pk)) return res.status(400).json({ hata: 'Geçersiz piyasa senaryosu.' });
+  const p = senaryo.parametreleriHazirla(soru, parametreler || {}, v.tanimlar);
+  const [r] = await db.query('INSERT INTO senaryolar (soru, ad, piyasa_kodu, parametreler, aciklama, olusturan_id) VALUES (?, ?, ?, ?, ?, ?)',
+    [soru, temizAd, pk, JSON.stringify(p), String(aciklama || '').trim().slice(0, 255) || null, req.session.yonetici.id]);
+  res.status(201).json({ id: r.insertId });
+}));
+
+router.delete('/senaryolar/:id', sar(async (req, res) => {
+  const [[s]] = await db.query('SELECT id, olusturan_id FROM senaryolar WHERE id = ?', [Number(req.params.id)]);
+  if (!s) return res.status(404).json({ hata: 'Senaryo bulunamadı.' });
+  const ben = req.session.yonetici;
+  if (s.olusturan_id !== ben.id && ben.rol !== 'direktor') return res.status(403).json({ hata: 'Bu senaryoyu yalnızca kaydeden kişi veya direktör silebilir.' });
+  await db.query('DELETE FROM senaryolar WHERE id = ?', [s.id]);
+  res.json({ silindi: true });
 }));
 
 router.get('/kaynaklar', sar(async (req, res) => res.json((await db.query('SELECT ad, url, kullanim FROM kaynaklar ORDER BY id'))[0])));

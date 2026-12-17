@@ -204,4 +204,4 @@ function kategoriGorunumu(kategoriler, sezon, baslangicAy, ufuk = 6) {
 // ---- yardımcılar ----
 function iso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 
-module.exports = { bolgeselPazar, kampanyaTakvimi, lojistikGorunumu, saticiUretim, kategoriGorunumu, TR_BUYUME, TR_TESLIM };
+module.exports = { mevsimsellik, bolgeselPazar, kampanyaTakvimi, lojistikGorunumu, saticiUretim, kategoriGorunumu, TR_BUYUME, TR_TESLIM };

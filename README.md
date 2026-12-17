@@ -3,7 +3,7 @@
 **Proje sahibi:** Trendyol · Pazarlama · Pazarlama Direktörlüğü
 **Teknolojiler:** HTML/CSS/JavaScript (frontend) · Node.js + Express (backend) · **MySQL 8** (veritabanı) · Chart.js
 
-Trendyol'un Türkiye pazarındaki pazarlama, kampanya ve kategori kararlarını destekleyen, yönetici girişli web tabanlı bir karar destek sistemidir. ETBİS, BKM ve TÜİK verileri; Türkiye haritası, dönemsel talep grafikleri ve kategori önceliklendirme matrisi ile 6-12 ay vadeli kararlara dönüştürülür.
+Trendyol'un Türkiye pazarındaki pazarlama, kampanya ve kategori kararlarını destekleyen, yönetici girişli web tabanlı bir karar destek sistemidir. ETBİS, BKM ve TÜİK verileri; Türkiye haritası, dönemsel talep grafikleri, kategori matrisi ve her ekrandaki **6 ay / 12 ay senaryo barı** (Kötümser / Baz / İyimser "ne olur?" analizi) ile 6-12 ay vadeli kararlara destek olur.
 
 ![Genel Bakış](docs/ekran-goruntuleri/genel-bakis.jpg)
 
@@ -13,8 +13,9 @@ Panel, proje formundaki **5 karar sorusuna** göre kurulmuştur. Sistem öneri �
 
 1. **Karar sorusu**
 2. **3 gösterge** (KPI)
-3. **Harita veya karşılaştırma grafikleri**
-4. **Kısa veri tablosu** (ilk 10 il / kategori)
+3. **Senaryo barı:** 6 ay / 12 ay "ne olur?" analizi (aşağıda)
+4. **Harita veya karşılaştırma grafikleri**
+5. **Kısa veri tablosu** (ilk 10 il / kategori)
 
 **Genel Bakış** ekranı her soru için öne çıkan verileri tek sayfada toplar.
 
@@ -27,6 +28,34 @@ Panel, proje formundaki **5 karar sorusuna** göre kurulmuştur. Sistem öneri �
 | S5 | Talebi ve kârlılığı yüksek kategoriler hangileri? Hangi stoğa ağırlık verilmeli? | **Kategori & Stok** | Büyüme × net katkı matrisi, önümüzdeki 6 ayda sezon etkisi, kategori verileri |
 
 Haritada bir ile tıklandığında o ilin verileri Türkiye ortalamasıyla birlikte gösterilir.
+
+## Senaryo barı: 6 ay / 12 ay "ne olur?" analizi
+
+Panelin bilgi sistemi gibi yalnızca bugünü göstermemesi için her ekranda (Genel Bakış ve S1-S5) bir **senaryo barı** vardır. Yönetici varsayımları kaydırıcılarla değiştirir; model önümüzdeki 12 ayı (Ocak-Aralık 2027) ay ay hesaplar ve **6. ay (Haziran) ile 12. ay (Aralık) sonundaki sonuçları** üç piyasa senaryosunda gösterir:
+
+| Piyasa senaryosu | Reel büyüme | Talep tepkisi | Teslim süresi iyileşmesi | Satıcı katılımı |
+|---|---|---|---|---|
+| **Kötümser** | %4 | ×0,85 | %1 / yıl | %8 / yıl |
+| **Baz** | %10 | ×1,00 | %4,2 / yıl (ETBİS 2023-2025 eğilimi) | %15 / yıl |
+| **İyimser** | %16 (2025 gerçekleşmesi) | ×1,15 | %6 / yıl | %22 / yıl |
+
+Nominal büyüme = (1 + enflasyon) × (1 + reel büyüme) − 1. Enflasyon varsayımı TCMB Piyasa Katılımcıları Anketi'nden (Aralık 2026, 12 ay sonrası TÜFE beklentisi %24,11) gelir ve her ekranda değiştirilebilir.
+
+| Ekran | Yöneticinin değiştirdiği varsayımlar | 6 ay ve 12 ay sonunda gösterilen sonuçlar |
+|---|---|---|
+| Genel Bakış | Enflasyon | Dönem e-ticaret hacmi, son ay hacmi, nominal büyüme, Trendyol satış hacmi |
+| S1 Reklam Bütçesi | Aylık bütçe, bütçenin Anadolu'ya ayrılan payı | Reklam kaynaklı ek satış, ROAS, ek satışın Anadolu payı, Anadolu satış payı · **Anadolu payına göre duyarlılık eğrisi (6 ay ve 12 ay)** |
+| S2 Kampanya & Ödeme | Kampanya indirimi, indirimin platform payı, BNPL ödeme payı | Platforma net etki, kampanya ve BNPL ek satışı, indirim maliyeti · aylık etki (Ramazan, Kurban, Efsane Kasım, Yılbaşı) |
+| S3 Lojistik & Gel-Al | Yeni Gel-Al noktası, akıllı dolap, Express ağına eklenen il | Türkiye ve yavaş illerde teslim süresi, 55 saati aşan il, kargo maliyeti, yatırım · bölgelere göre bugün / 6 ay / 12 ay |
+| S4 Satıcı & Komisyon | Komisyon indirimi, teşvik süresi, hedef il eşiği | Net komisyon etkisi, yeni satıcı, ek satış, vazgeçilen komisyon · birikimli etki (geri dönüş ayı) |
+| S5 Kategori & Stok | İncelenen kategori, büyüme sapması, iade değişimi | Kategori hacmi, net katkı, pazar payı değişimi, zirve ay · tüm kategorilerin 6 / 12 ay net katkısı |
+
+- **Kaydet / yükle:** Yönetici bir senaryoyu adıyla kaydeder (`senaryolar` tablosu). Kayıtlı senaryolar ekranın altında listelenir, tek tıkla geri yüklenir. Senaryoyu kaydeden kişi veya direktör silebilir.
+- **Senaryo Karşılaştırma ekranı:** Kayıtlı senaryoların 6 ay ve 12 ay sonuçları yan yana çubuk grafikte ve tabloda karşılaştırılır. Sonuçlar her açılışta güncel veriyle yeniden hesaplanır.
+- **Şeffaflık:** Modeldeki tüm sabitler (ROAS, esneklik, kurulum maliyetleri vb.) `model_varsayimlari` tablosunda tutulur ve her senaryo barındaki "varsayımları gör" bağlantısıyla gösterilir. Tümü tahmindir.
+- **Kararı yönetici verir:** Senaryo barı bir seçeneği önermez ve "en iyi" değeri işaretlemez; alternatiflerin sonuçlarını gösterir.
+
+![Senaryo Karşılaştırma](docs/ekran-goruntuleri/senaryolar.jpg)
 
 ## Kurulum
 
@@ -84,7 +113,7 @@ Panel ham verinin yanında yalnızca aşağıdaki açık formüllerle türetilen
 
 ## Veritabanı (`database/trendyol_kds.sql`)
 
-10 tablo ve 3 görünüm (view):
+15 tablo ve 4 görünüm (view):
 
 | Tablo / görünüm | İçerik |
 |---|---|
@@ -97,7 +126,11 @@ Panel ham verinin yanında yalnızca aşağıdaki açık formüllerle türetilen
 | `kampanya_donemleri` | Efsane Kasım, Ramazan, bayramlar, sezon geçişleri |
 | `kategoriler`, `kategori_sezon` | Kategori hacmi, iade, komisyon, büyüme; aylık sezon katsayıları |
 | `kaynaklar` | Veri kaynakları |
-| `v_il_ozet`, `v_bolge_ozet`, `v_kategori_matris` | İl özeti, bölge özeti, kategori net katkısı |
+| `piyasa_senaryolari` | Kötümser / Baz / İyimser piyasa varsayımları |
+| `senaryo_parametreleri` | Ekranlardaki senaryo kaydırıcılarının tanımı (ad, birim, aralık, varsayılan) |
+| `model_varsayimlari` | Senaryo modelindeki sabitler (tahmin) |
+| `senaryolar` | Yöneticilerin kaydettiği senaryolar (parametreler JSON kolonunda) |
+| `v_il_ozet`, `v_bolge_ozet`, `v_kategori_matris`, `v_senaryolar` | İl özeti, bölge özeti, kategori net katkısı, kayıtlı senaryolar + kaydeden |
 
 `il_gostergeler` ve `kategoriler` tablolarındaki **`veri_turu`** kolonu değerin kaynakta doğrudan yayımlanıp (`resmi`) yayımlanmadığını (`tahmin`) gösterir.
 
@@ -115,6 +148,10 @@ Tümü oturum gerektirir.
 | GET | `/api/kategori` | S5 kategori verileri ve sezon etkisi |
 | GET | `/api/il/:plaka` | Haritada seçilen ilin verileri |
 | GET | `/api/kaynaklar` | Veri kaynakları |
+| GET | `/api/senaryo/tanim` | Senaryo kaydırıcıları, piyasa senaryoları, model varsayımları |
+| POST | `/api/senaryo/hesapla` | `{ soru, parametreler }` için üç piyasa senaryosunda 6 / 12 ay sonuçları |
+| GET / POST | `/api/senaryolar` | Kayıtlı senaryoları listeler (`?soru=S1`) / yeni senaryo kaydeder |
+| DELETE | `/api/senaryolar/:id` | Senaryoyu siler (kaydeden veya direktör) |
 
 ## Proje yapısı
 ```
@@ -125,16 +162,18 @@ trendyol_kds/
 │   ├── middleware/auth.js     # Giriş kontrolü
 │   ├── routes/auth.js         # Giriş / çıkış
 │   ├── routes/api.js          # Dashboard API uçları
-│   └── services/kds.js        # S1-S5 göstergelerinin hesaplanması
+│   ├── services/kds.js        # S1-S5 göstergelerinin hesaplanması
+│   └── services/senaryo.js    # 6 / 12 ay senaryo modeli
 ├── public/
 │   ├── login.html, index.html
 │   ├── css/style.css
 │   ├── js/app.js              # Ekranlar ve grafikler
+│   ├── js/senaryo.js          # Senaryo barı ve karşılaştırma ekranı
 │   ├── js/harita.js           # SVG Türkiye haritası
 │   └── data/turkiye-iller.geojson
 └── database/
     ├── trendyol_kds.sql       # Şema + veriler (içe aktarılacak dosya)
-    └── seed/                  # SQL dosyasını üreten betik (npm run sql)
+    └── seed/                  # SQL dosyasını üreten betik (npm run sql); senaryo_tanimlari.js
 ```
 
 ## Veri kaynakları
@@ -150,6 +189,7 @@ Veriler internetteki açık kaynaklardan derlenmiştir (erişim: Aralık 2026). 
 - **Trendyol 2025 Sosyoekonomik Etki Raporu**: 250 bin+ iş ortağı, satıcıların %50'si Marmara, %15'i İç Anadolu, %13'ü Ege; 40 milyon+ müşteri. [DHA](https://www.dha.com.tr/ekonomi/trendyol-2025-sosyoekonomik-etki-raporu-yayimlandi-2906547)
 - **Trendyol Gel-Al**: 81 ilde 10.000 nokta, 26 ilde 1.800 akıllı dolap (500'ü Trendyol Express), 7.300 esnaf noktası (Nisan 2026). [DHA](https://www.dha.com.tr/kurumsal/trendyol-gel-al-noktalarini-81-ilde-10-bin-noktaya-ulastirdigini-duyurdu-2863350)
 - **Trendyol 2025 ilk yarı il bazlı satış dağılımı** (bölgelerin en çok satan ürünleri: Marmara ve Ege'de elbise, İç ve Doğu Anadolu'da telefon kılıfı, Karadeniz'de çorap, Akdeniz ve Güneydoğu'da parfüm). [Karar](https://www.karar.com/ekonomi-haberleri/e-ticaret-patlamasi-hangi-sehirde-en-cok-hangi-urunler-satildi-1978204)
+- **TCMB Piyasa Katılımcıları Anketi, Aralık 2026**: 2026 sonu TÜFE beklentisi %29,93, 12 ay sonrası %24,11 (senaryo analizinin enflasyon varsayımı). [Borsagündem](https://www.borsagundem.com.tr/tcmb-anketinde-yil-sonu-enflasyon-beklentisi-geriledi-2027-faiz-ve-dolar-tahmini-yukseldi)
 - **Türkiye il sınırları GeoJSON**: [cihadturhan/tr-geojson](https://github.com/cihadturhan/tr-geojson) (sadeleştirilerek kullanıldı)
 
 ### Tahmin edilen değerler (şeffaf kurallar)
@@ -171,7 +211,7 @@ Proje örneğin `C:\projects\trendyol_kds` klasöründe WampServer MySQL ile ça
 
 1. Çalışan sunucuyu durdurun (komut penceresinde `Ctrl + C`).
 2. Kodu güncelleyin:
-   - Git ile: `git pull` (dal: `claude/project-thread-eoz9x1` veya birleştirildiyse `main`).
+   - Git ile: `git pull` (dal: `claude/project-thread-7eo86k` veya birleştirildiyse `main`).
    - Zip ile: yeni zip'i açıp içindeki dosyaları klasörün üzerine kopyalayın. **`.env` dosyanızı silmeyin**; zip'te `.env` yoktur.
 3. Veritabanını yenileyin: phpMyAdmin (`http://localhost/phpmyadmin`) → **İçe Aktar** → `database/trendyol_kds.sql`. Dosya veritabanını sıfırdan kurar; eski tablolar kendiliğinden temizlenir.
    Komut satırıyla: `C:\wamp64\bin\mysql\mysql8.x.x\bin\mysql.exe -u root -p < database\trendyol_kds.sql`
@@ -184,3 +224,4 @@ Proje örneğin `C:\projects\trendyol_kds` klasöründe WampServer MySQL ile ça
 ![S3 Lojistik & Gel-Al](docs/ekran-goruntuleri/lojistik.jpg)
 ![S4 Satıcı & Komisyon](docs/ekran-goruntuleri/satici.jpg)
 ![S5 Kategori & Stok](docs/ekran-goruntuleri/kategori.jpg)
+![Senaryo Karşılaştırma](docs/ekran-goruntuleri/senaryolar.jpg)

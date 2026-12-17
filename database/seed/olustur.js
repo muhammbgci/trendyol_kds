@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const K = require('./kaynak_veriler');
+const S = require('./senaryo_tanimlari');
 
 const TOPLAM_HACIM_2025 = 4567; // milyar TL (ETBİS 2025)
 const TRENDYOL_SATICI = 250000; // Trendyol Sosyoekonomik Etki Raporu 2025
@@ -142,12 +143,14 @@ let sql = `-- ==================================================================
 -- veri_turu: 'resmi'  = kaynakta doğrudan yayımlanan değer
 --            'tahmin' = resmi verilerden şeffaf kurallarla türetilmiş değer
 --
--- Tablolar (10)                         Görünümler (3)
+-- Tablolar (15)                         Görünümler (4)
 --   yoneticiler     : giriş               v_il_ozet       : il + bölge + göstergeler
 --   bolgeler, iller : coğrafya            v_bolge_ozet    : 7 bölgenin özeti
 --   il_gostergeler  : il bazında veri     v_kategori_matris: kategori net katkısı
---   yillik_eticaret, aylik_talep_endeksi, odeme_yontemleri, kampanya_donemleri
---   kategoriler, kategori_sezon, kaynaklar
+--   yillik_eticaret, aylik_talep_endeksi, v_senaryolar    : kayıtlı senaryolar + kaydeden
+--   odeme_yontemleri, kampanya_donemleri, kategoriler, kategori_sezon, kaynaklar
+--   Senaryo analizi (6 / 12 ay): piyasa_senaryolari, senaryo_parametreleri,
+--                                model_varsayimlari, senaryolar
 -- =====================================================================
 
 SET NAMES utf8mb4;
@@ -156,8 +159,8 @@ CREATE DATABASE IF NOT EXISTS trendyol_kds CHARACTER SET utf8mb4 COLLATE utf8mb4
 USE trendyol_kds;
 
 -- Önceki sürümlerden kalan nesneleri de temizler
-DROP VIEW IF EXISTS v_il_ozet, v_bolge_ozet, v_kategori_matris;
-DROP TABLE IF EXISTS karar_kayitlari, butce_senaryolari, kategori_sezon, kategori_aylik_talep, kategoriler,
+DROP VIEW IF EXISTS v_il_ozet, v_bolge_ozet, v_kategori_matris, v_senaryolar;
+DROP TABLE IF EXISTS senaryolar, senaryo_parametreleri, model_varsayimlari, piyasa_senaryolari, karar_kayitlari, butce_senaryolari, kategori_sezon, kategori_aylik_talep, kategoriler,
   kampanya_donemleri, aylik_talep_endeksi, aylik_odeme_endeksi, kart_turleri, odeme_yontemleri,
   genel_gostergeler, yillik_eticaret, il_gostergeler, il_lojistik, il_satici_uretim, il_eticaret,
   iller, bolgeler, yoneticiler, kaynaklar;
@@ -273,6 +276,66 @@ CREATE TABLE kaynaklar (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
+-- SENARYO ANALİZİ (6 ay / 12 ay "ne olur?" analizi)
+-- Sistem seçenek önermez: yönetici varsayımları değiştirir, sonuçlar üç
+-- piyasa senaryosunda hesaplanır (src/services/senaryo.js), kararı yönetici verir.
+-- ---------------------------------------------------------------------
+
+-- 12) Piyasa senaryoları: Kötümser / Baz / İyimser
+CREATE TABLE piyasa_senaryolari (
+  kod VARCHAR(12) PRIMARY KEY,
+  ad VARCHAR(30) NOT NULL,
+  sira TINYINT NOT NULL,
+  reel_buyume DECIMAL(5,1) NOT NULL COMMENT 'E-ticaretin reel yıllık büyümesi %',
+  talep_carpani DECIMAL(4,2) NOT NULL COMMENT 'Reklam / kampanyaya tepki (1 = normal)',
+  lojistik_iyilesme DECIMAL(4,1) NOT NULL COMMENT 'Teslim süresinin yıllık kısalması %',
+  satici_buyume DECIMAL(4,1) NOT NULL COMMENT 'Yıllık yeni satıcı katılımı %',
+  satici_esneklik DECIMAL(4,2) NOT NULL COMMENT 'Komisyon teşvikine tepki (1 = varsayım)',
+  aciklama VARCHAR(255) NOT NULL
+) ENGINE=InnoDB;
+
+-- 13) Ekranlardaki senaryo kaydırıcılarının tanımı
+CREATE TABLE senaryo_parametreleri (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  soru ENUM('ORTAK','S1','S2','S3','S4','S5') NOT NULL,
+  anahtar VARCHAR(40) NOT NULL,
+  ad VARCHAR(80) NOT NULL,
+  birim VARCHAR(12) NOT NULL,
+  tip ENUM('aralik','kategori') NOT NULL DEFAULT 'aralik',
+  min_deger DECIMAL(10,2) NOT NULL,
+  max_deger DECIMAL(10,2) NOT NULL,
+  adim DECIMAL(10,2) NOT NULL,
+  varsayilan DECIMAL(10,2) NOT NULL,
+  aciklama VARCHAR(255) NULL,
+  UNIQUE KEY (soru, anahtar)
+) ENGINE=InnoDB;
+
+-- 14) Model sabitleri (tümü tahmin; değiştirilebilir, panel bu tablodan okur)
+CREATE TABLE model_varsayimlari (
+  soru ENUM('ORTAK','S1','S2','S3','S4','S5') NOT NULL,
+  anahtar VARCHAR(40) NOT NULL,
+  deger DECIMAL(10,2) NOT NULL,
+  birim VARCHAR(12) NOT NULL,
+  aciklama VARCHAR(255) NOT NULL,
+  PRIMARY KEY (soru, anahtar)
+) ENGINE=InnoDB;
+
+-- 15) Yöneticilerin kaydettiği senaryolar (sonuçlar her açılışta güncel modelle hesaplanır)
+CREATE TABLE senaryolar (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  soru ENUM('S1','S2','S3','S4','S5') NOT NULL,
+  ad VARCHAR(80) NOT NULL,
+  piyasa_kodu VARCHAR(12) NOT NULL DEFAULT 'baz',
+  parametreler JSON NOT NULL,
+  aciklama VARCHAR(255) NULL,
+  olusturan_id INT NOT NULL,
+  olusturma_tarihi TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX (soru),
+  FOREIGN KEY (piyasa_kodu) REFERENCES piyasa_senaryolari(kod),
+  FOREIGN KEY (olusturan_id) REFERENCES yoneticiler(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
 -- VERİLER
 -- ---------------------------------------------------------------------
 `;
@@ -297,7 +360,12 @@ sql += insert('kategoriler', ['ad', 'hacim_milyar_tl', 'iade_orani', 'komisyon_o
 const sezon = [];
 K.kategoriler.forEach(([ad], k) => K.kategoriSezon[ad].forEach((c, m) => sezon.push([k + 1, m + 1, c])));
 sql += insert('kategori_sezon', ['kategori_id', 'ay', 'katsayi'], sezon);
-sql += insert('kaynaklar', ['ad', 'url', 'kullanim'], K.kaynaklar);
+sql += insert('kaynaklar', ['ad', 'url', 'kullanim'], [...K.kaynaklar, ...S.ekKaynaklar]);
+sql += insert('piyasa_senaryolari', ['kod', 'ad', 'sira', 'reel_buyume', 'talep_carpani', 'lojistik_iyilesme', 'satici_buyume', 'satici_esneklik', 'aciklama'], S.piyasaSenaryolari);
+sql += insert('senaryo_parametreleri', ['soru', 'anahtar', 'ad', 'birim', 'tip', 'min_deger', 'max_deger', 'adim', 'varsayilan', 'aciklama'], S.parametreler);
+sql += insert('model_varsayimlari', ['soru', 'anahtar', 'deger', 'birim', 'aciklama'], S.modelVarsayimlari);
+sql += insert('senaryolar', ['soru', 'ad', 'piyasa_kodu', 'parametreler', 'aciklama', 'olusturan_id'],
+  S.ornekSenaryolar.map(([soru, ad, pk, p, ac]) => [soru, ad, pk, JSON.stringify(p), ac || null, 1]));
 
 sql += `
 -- ---------------------------------------------------------------------
@@ -329,6 +397,13 @@ CREATE VIEW v_kategori_matris AS
 SELECT k.id, k.ad, k.hacim_milyar_tl, k.buyume_orani, k.komisyon_orani, k.iade_orani, k.veri_turu,
        ROUND(k.komisyon_orani * (1 - k.iade_orani / 100), 2) AS net_katki
 FROM kategoriler k;
+
+CREATE VIEW v_senaryolar AS
+SELECT s.id, s.soru, s.ad, s.piyasa_kodu, p.ad AS piyasa_adi, s.parametreler, s.aciklama,
+       s.olusturan_id, y.ad_soyad AS olusturan, s.olusturma_tarihi
+FROM senaryolar s
+JOIN piyasa_senaryolari p ON p.kod = s.piyasa_kodu
+JOIN yoneticiler y ON y.id = s.olusturan_id;
 `;
 
 const hedef = path.join(__dirname, '..', 'trendyol_kds.sql');
