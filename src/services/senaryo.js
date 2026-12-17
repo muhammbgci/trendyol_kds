@@ -3,8 +3,8 @@
  * ------------------------------------------------------------------
  * "Ne olur?" analizi: yönetici bir ekrandaki varsayımları (bütçe, indirim,
  * yeni Gel-Al noktası, komisyon teşviki, kategori büyümesi) değiştirir; model
- * önümüzdeki 12 ayı ay ay hesaplar ve 6. ile 12. ay sonundaki sonuçları
- * Kötümser / Baz / İyimser piyasa senaryolarında verir.
+ * önümüzdeki 12 ayı ay ay hesaplar ve 6. ile 12. ay sonundaki sonuçları verir
+ * (ekranda Baz piyasa senaryosu gösterilir; Kötümser / İyimser de hesaplanır).
  *
  * Bu modül bir seçeneği önermez ve "en iyi" değeri işaretlemez. Kararı yönetici verir.
  *
@@ -29,47 +29,30 @@ const VARSAYILAN = {
 
 // Ekranlarda gösterilen sonuç göstergeleri (ilk gösterge çubuk grafiğin varsayılanıdır)
 const METRIKLER = {
-  GENEL: [
-    { anahtar: 'toplam_hacim', ad: 'Dönem e-ticaret hacmi', birim: 'mlr ₺', ondalik: 0 },
-    { anahtar: 'aylik_hacim_son', ad: 'Dönemin son ayındaki hacim', birim: 'mlr ₺', ondalik: 0 },
-    { anahtar: 'nominal_buyume', ad: 'Yıllık nominal büyüme', birim: '%', ondalik: 1 },
-    { anahtar: 'trendyol_hacim', ad: 'Trendyol satış hacmi (tahmini pay)', birim: 'mlr ₺', ondalik: 0 },
-  ],
   S1: [
-    { anahtar: 'ek_satis', ad: 'Reklam kaynaklı ek satış', birim: 'mlr ₺', ondalik: 2 },
-    { anahtar: 'roas', ad: 'Reklam getirisi (ROAS, 1 ₺ reklamın satışı)', birim: '×', ondalik: 2 },
+    { anahtar: 'ek_satis', ad: 'Reklam kaynaklı ek satış', birim: 'mlr ₺', ondalik: 1 },
+    { anahtar: 'roas', ad: 'Reklam getirisi (1 ₺ reklamın satışı)', birim: '×', ondalik: 2 },
     { anahtar: 'anadolu_ek_payi', ad: "Ek satışın Anadolu'dan gelen kısmı", birim: '%', ondalik: 1 },
-    { anahtar: 'anadolu_payi_son', ad: 'Dönem sonu Anadolu satış payı', birim: '%', ondalik: 2 },
-    { anahtar: 'butce', ad: 'Harcanan reklam bütçesi', birim: 'mlr ₺', ondalik: 2 },
   ],
   S2: [
-    { anahtar: 'net_etki', ad: 'Platforma net etki (komisyon − indirim payı)', birim: 'mlr ₺', ondalik: 2 },
-    { anahtar: 'kampanya_ek', ad: 'Kampanya kaynaklı ek satış', birim: 'mlr ₺', ondalik: 1 },
-    { anahtar: 'bnpl_ek', ad: 'BNPL kaynaklı ek satış', birim: 'mlr ₺', ondalik: 1 },
-    { anahtar: 'indirim_maliyeti', ad: 'Platformun indirim maliyeti', birim: 'mlr ₺', ondalik: 2 },
-    { anahtar: 'toplam_hacim', ad: 'Trendyol satış hacmi', birim: 'mlr ₺', ondalik: 0 },
+    { anahtar: 'kampanya_ek', ad: 'Kampanya + BNPL kaynaklı ek satış', birim: 'mlr ₺', ondalik: 1 },
+    { anahtar: 'indirim_maliyeti', ad: 'Platformun indirim maliyeti', birim: 'mlr ₺', ondalik: 1 },
+    { anahtar: 'net_etki', ad: 'Platforma net etki (komisyon − indirim)', birim: 'mlr ₺', ondalik: 1 },
   ],
   S3: [
     { anahtar: 'tr_teslim', ad: 'Türkiye ortalama teslim süresi', birim: 'saat', ondalik: 1 },
-    { anahtar: 'yavas_teslim', ad: 'Bugün 55 saati aşan illerde ortalama teslim', birim: 'saat', ondalik: 1 },
-    { anahtar: 'teslim_kazanci', ad: 'Yatırımın Türkiye ortalamasına etkisi', birim: 'saat', ondalik: 2 },
     { anahtar: 'uzun_teslim_il', ad: 'Teslimatı 55 saati aşan il', birim: 'il', ondalik: 0 },
-    { anahtar: 'kargo_endeksi', ad: 'Ortalama kargo maliyet endeksi (İstanbul = 100)', birim: '', ondalik: 1 },
     { anahtar: 'yatirim', ad: 'Kurulum yatırımı', birim: 'mn ₺', ondalik: 0 },
   ],
   S4: [
-    { anahtar: 'net_komisyon', ad: 'Net komisyon etkisi', birim: 'mn ₺', ondalik: 0 },
     { anahtar: 'ek_satici', ad: 'Teşvikle gelen yeni satıcı', birim: 'satıcı', ondalik: 0 },
     { anahtar: 'ek_satis', ad: 'Yeni satıcıların ek satışı', birim: 'mn ₺', ondalik: 0 },
-    { anahtar: 'vazgecilen', ad: 'Vazgeçilen komisyon + kazanım maliyeti', birim: 'mn ₺', ondalik: 0 },
-    { anahtar: 'hedef_satici_payi', ad: 'Hedef illerin satıcı payı (dönem sonu)', birim: '%', ondalik: 2 },
+    { anahtar: 'net_komisyon', ad: 'Net komisyon etkisi', birim: 'mn ₺', ondalik: 0 },
   ],
   S5: [
-    { anahtar: 'kategori_hacim', ad: 'Kategori satış hacmi (pazar)', birim: 'mlr ₺', ondalik: 0 },
-    { anahtar: 'kategori_katki', ad: 'Kategorinin platforma net katkısı', birim: 'mlr ₺', ondalik: 1 },
-    { anahtar: 'pay_degisim', ad: 'Kategorinin pazar payındaki değişim', birim: 'puan', ondalik: 2 },
-    { anahtar: 'zirve_katsayi', ad: 'En yoğun ay / ortalama ay', birim: '×', ondalik: 2 },
-    { anahtar: 'toplam_katki', ad: 'Tüm kategorilerin net katkısı', birim: 'mlr ₺', ondalik: 1 },
+    { anahtar: 'kategori_hacim', ad: 'Kategori satış hacmi', birim: 'mlr ₺', ondalik: 0 },
+    { anahtar: 'kategori_katki', ad: 'Platforma net katkısı', birim: 'mlr ₺', ondalik: 1 },
+    { anahtar: 'pay_degisim', ad: 'Pazar payındaki değişim', birim: 'puan', ondalik: 2 },
   ],
 };
 
@@ -113,28 +96,12 @@ function pazarSerisi(p, ps, v, V, aylar) {
 }
 
 // =====================================================================
-// GENEL - pazarın 6 / 12 aylık seyri
-// =====================================================================
-function genel(p, ps, v, V, aylar) {
-  const { g, seri } = pazarSerisi(p, ps, v, V, aylar);
-  const aylik = aylar.map((a, k) => ({ etiket: a.etiket, hacim: seri[k] }));
-  return {
-    metrikler: {
-      toplam_hacim: ufukla(aylik, (x) => x.hacim),
-      aylik_hacim_son: sonAy(aylik, (x) => x.hacim),
-      nominal_buyume: [g, g],
-      trendyol_hacim: ufukla(aylik, (x) => (x.hacim * V.trendyol_payi) / 100),
-    },
-    aylik,
-  };
-}
-
-// =====================================================================
 // S1 - Reklam bütçesi: büyükşehir / Anadolu dağılımının etkisi
 //   Ek satış = ROAS × S × (1 − e^(−bütçe / S)) × (1 − e^(−t / gecikme)) × talep çarpanı
 //   S (doygunluk ölçeği) = grubun aylık Trendyol satışının %doygunluk kadarı
 // =====================================================================
-function s1Hesap(p, ps, v, V, aylar, anadoluPayi = p.anadolu_payi) {
+function s1Hesap(p, ps, v, V, aylar) {
+  const anadoluPayi = p.anadolu_payi;
   const { g } = pazarSerisi(p, ps, v, V, aylar);
   const pazar = pazarSerisi(p, ps, v, V, aylar).seri;
   const gruplar = [true, false].map((b) => {
@@ -165,12 +132,6 @@ function s1(p, ps, v, V, aylar) {
   const ek = ufukla(aylik, (x) => x.buyuksehir_ek + x.anadolu_ek);
   const anadoluEk = ufukla(aylik, (x) => x.anadolu_ek);
   const butce = ufukla(aylik, (x) => x.butce);
-  // Duyarlılık: aynı bütçe, Anadolu payı %0-%100
-  const duyarlilik = Array.from({ length: 11 }, (_, k) => {
-    const a = s1Hesap(p, ps, v, V, aylar, k * 10);
-    const e = ufukla(a, (x) => x.buyuksehir_ek + x.anadolu_ek);
-    return { anadolu_payi: k * 10, ek6: e[0], ek12: e[1] };
-  });
   return {
     metrikler: {
       ek_satis: ek,
@@ -180,7 +141,6 @@ function s1(p, ps, v, V, aylar) {
       butce,
     },
     aylik: aylik.map((x) => ({ etiket: x.etiket, buyuksehir_ek: x.buyuksehir_ek, anadolu_ek: x.anadolu_ek })),
-    ek: { duyarlilik },
   };
 }
 
@@ -233,7 +193,7 @@ function s2(p, ps, v, V, aylar) {
   });
   return {
     metrikler: {
-      net_etki: ufukla(aylik, (x) => x.net), kampanya_ek: ufukla(aylik, (x) => x.kampanya_ek), bnpl_ek: ufukla(aylik, (x) => x.bnpl_ek),
+      net_etki: ufukla(aylik, (x) => x.net), kampanya_ek: ufukla(aylik, (x) => x.kampanya_ek + x.bnpl_ek), bnpl_ek: ufukla(aylik, (x) => x.bnpl_ek),
       indirim_maliyeti: ufukla(aylik, (x) => x.maliyet), toplam_hacim: ufukla(aylik, (x) => x.hacim),
     },
     aylik: aylik.map((x) => ({ etiket: x.etiket, kampanya_ek: x.kampanya_ek, bnpl_ek: x.bnpl_ek, maliyet: x.maliyet, net: x.net, kapsama: x.kapsama, donemler: x.donemler })),
@@ -386,7 +346,7 @@ function s5(p, ps, v, V, aylar) {
   };
 }
 
-const MODELLER = { GENEL: genel, S1: s1, S2: s2, S3: s3, S4: s4, S5: s5 };
+const MODELLER = { S1: s1, S2: s2, S3: s3, S4: s4, S5: s5 };
 
 // Sayıları yuvarlar (JSON'u küçültür)
 function temizle(o) {
@@ -397,7 +357,7 @@ function temizle(o) {
 
 /**
  * Bir ekranın senaryosunu üç piyasa senaryosunda hesaplar.
- * @param soru  GENEL | S1-S5
+ * @param soru  S1-S5
  * @param gelen yöneticinin parametreleri
  * @param veri  { iller, kategoriler, sezon, mevsim, takvim, yillik, piyasalar, tanimlar, varsayimlar }
  */

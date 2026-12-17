@@ -3,7 +3,7 @@
 **Proje sahibi:** Trendyol · Pazarlama · Pazarlama Direktörlüğü
 **Teknolojiler:** HTML/CSS/JavaScript (frontend) · Node.js + Express (backend) · **MySQL 8** (veritabanı) · Chart.js
 
-Trendyol'un Türkiye pazarındaki pazarlama, kampanya ve kategori kararlarını destekleyen, yönetici girişli web tabanlı bir karar destek sistemidir. ETBİS, BKM ve TÜİK verileri; Türkiye haritası, dönemsel talep grafikleri, kategori matrisi ve her ekrandaki **6 ay / 12 ay senaryo barı** (Kötümser / Baz / İyimser "ne olur?" analizi) ile 6-12 ay vadeli kararlara destek olur.
+Trendyol'un Türkiye pazarındaki pazarlama, kampanya ve kategori kararlarını destekleyen, yönetici girişli web tabanlı bir karar destek sistemidir. ETBİS, BKM ve TÜİK verileri; Türkiye haritası, dönemsel talep grafikleri, kategori matrisi ve her ekranın altındaki **karar barı** (kaydırıcılarla 6 ay / 12 ay tahmini) ile 6-12 ay vadeli kararlara destek olur.
 
 ![Genel Bakış](docs/ekran-goruntuleri/genel-bakis.jpg)
 
@@ -13,9 +13,9 @@ Panel, proje formundaki **5 karar sorusuna** göre kurulmuştur. Sistem öneri �
 
 1. **Karar sorusu**
 2. **3 gösterge** (KPI)
-3. **Senaryo barı:** 6 ay / 12 ay "ne olur?" analizi (aşağıda)
-4. **Harita veya karşılaştırma grafikleri**
-5. **Kısa veri tablosu** (ilk 10 il / kategori)
+3. **Harita veya karşılaştırma grafikleri**
+4. **Kısa veri tablosu** (ilk 10 il / kategori)
+5. **Karar barı:** kaydırıcılarla 6 ay / 12 ay tahmini (aşağıda)
 
 **Genel Bakış** ekranı her soru için öne çıkan verileri tek sayfada toplar.
 
@@ -29,33 +29,22 @@ Panel, proje formundaki **5 karar sorusuna** göre kurulmuştur. Sistem öneri �
 
 Haritada bir ile tıklandığında o ilin verileri Türkiye ortalamasıyla birlikte gösterilir.
 
-## Senaryo barı: 6 ay / 12 ay "ne olur?" analizi
+## Karar barı ve senaryolar: 6 ay / 12 ay tahmini
 
-Panelin bilgi sistemi gibi yalnızca bugünü göstermemesi için her ekranda (Genel Bakış ve S1-S5) bir **senaryo barı** vardır. Yönetici varsayımları kaydırıcılarla değiştirir; model önümüzdeki 12 ayı (Ocak-Aralık 2027) ay ay hesaplar ve **6. ay (Haziran) ile 12. ay (Aralık) sonundaki sonuçları** üç piyasa senaryosunda gösterir:
+Ekranların %80'i yukarıdaki veri, harita ve grafiklerdir. Her karar ekranının (S1-S5) en altında ayrı bir **karar barı** bölümü vardır: yönetici 2-3 kaydırıcıyı oynatır, o soruya ait **3 karar metriğinin 6 ay (Haziran 2027) ve 12 ay (Aralık 2027) sonundaki tahmini** anında değişir. Yanındaki çubuk grafik varsayılan değerlerle seçilen değerleri karşılaştırır.
 
-| Piyasa senaryosu | Reel büyüme | Talep tepkisi | Teslim süresi iyileşmesi | Satıcı katılımı |
-|---|---|---|---|---|
-| **Kötümser** | %4 | ×0,85 | %1 / yıl | %8 / yıl |
-| **Baz** | %10 | ×1,00 | %4,2 / yıl (ETBİS 2023-2025 eğilimi) | %15 / yıl |
-| **İyimser** | %16 (2025 gerçekleşmesi) | ×1,15 | %6 / yıl | %22 / yıl |
-
-Nominal büyüme = (1 + enflasyon) × (1 + reel büyüme) − 1. Enflasyon varsayımı TCMB Piyasa Katılımcıları Anketi'nden (Aralık 2026, 12 ay sonrası TÜFE beklentisi %24,11) gelir ve her ekranda değiştirilebilir.
-
-| Ekran | Yöneticinin değiştirdiği varsayımlar | 6 ay ve 12 ay sonunda gösterilen sonuçlar |
+| Ekran | Kaydırıcılar | 6 ay / 12 ay karar metrikleri |
 |---|---|---|
-| Genel Bakış | Enflasyon | Dönem e-ticaret hacmi, son ay hacmi, nominal büyüme, Trendyol satış hacmi |
-| S1 Reklam Bütçesi | Aylık bütçe, bütçenin Anadolu'ya ayrılan payı | Reklam kaynaklı ek satış, ROAS, ek satışın Anadolu payı, Anadolu satış payı · **Anadolu payına göre duyarlılık eğrisi (6 ay ve 12 ay)** |
-| S2 Kampanya & Ödeme | Kampanya indirimi, indirimin platform payı, BNPL ödeme payı | Platforma net etki, kampanya ve BNPL ek satışı, indirim maliyeti · aylık etki (Ramazan, Kurban, Efsane Kasım, Yılbaşı) |
-| S3 Lojistik & Gel-Al | Yeni Gel-Al noktası, akıllı dolap, Express ağına eklenen il | Türkiye ve yavaş illerde teslim süresi, 55 saati aşan il, kargo maliyeti, yatırım · bölgelere göre bugün / 6 ay / 12 ay |
-| S4 Satıcı & Komisyon | Komisyon indirimi, teşvik süresi, hedef il eşiği | Net komisyon etkisi, yeni satıcı, ek satış, vazgeçilen komisyon · birikimli etki (geri dönüş ayı) |
-| S5 Kategori & Stok | İncelenen kategori, büyüme sapması, iade değişimi | Kategori hacmi, net katkı, pazar payı değişimi, zirve ay · tüm kategorilerin 6 / 12 ay net katkısı |
+| S1 Reklam Bütçesi | Aylık bütçe, bütçenin Anadolu'ya ayrılan payı | Reklam kaynaklı ek satış, reklam getirisi (ROAS), ek satışın Anadolu payı |
+| S2 Kampanya & Ödeme | Kampanya indirimi, indirimin platform payı, BNPL ödeme payı | Kampanya + BNPL ek satışı, platformun indirim maliyeti, platforma net etki |
+| S3 Lojistik & Gel-Al | Yeni Gel-Al noktası, akıllı dolap, Express ağına eklenen il | Türkiye ortalama teslim süresi, 55 saati aşan il, kurulum yatırımı |
+| S4 Satıcı & Komisyon | Komisyon indirimi, teşvik süresi, hedef il eşiği | Teşvikle gelen satıcı, ek satış, net komisyon etkisi |
+| S5 Kategori & Stok | Kategori, büyüme sapması, iade değişimi | Kategori satış hacmi, platforma net katkı, pazar payı değişimi |
 
-- **Kaydet / yükle:** Yönetici bir senaryoyu adıyla kaydeder (`senaryolar` tablosu). Kayıtlı senaryolar ekranın altında listelenir, tek tıkla geri yüklenir. Senaryoyu kaydeden kişi veya direktör silebilir.
-- **Senaryo Karşılaştırma ekranı:** Kayıtlı senaryoların 6 ay ve 12 ay sonuçları yan yana çubuk grafikte ve tabloda karşılaştırılır. Sonuçlar her açılışta güncel veriyle yeniden hesaplanır.
-- **Şeffaflık:** Modeldeki tüm sabitler (ROAS, esneklik, kurulum maliyetleri vb.) `model_varsayimlari` tablosunda tutulur ve her senaryo barındaki "varsayımları gör" bağlantısıyla gösterilir. Tümü tahmindir.
-- **Kararı yönetici verir:** Senaryo barı bir seçeneği önermez ve "en iyi" değeri işaretlemez; alternatiflerin sonuçlarını gösterir.
-
-![Senaryo Karşılaştırma](docs/ekran-goruntuleri/senaryolar.jpg)
+- **Senaryo olarak kaydet:** Karar barındaki ayar adıyla kaydedilir (`senaryolar` tablosu).
+- **Senaryo Karşılaştırma ekranı:** Kayıtlı senaryoların 6 ay ve 12 ay sonuçları çubuk grafikte ve tabloda yan yana gösterilir; "Ekranda aç" ile senaryo ilgili karar barına yüklenir. Senaryoyu kaydeden kişi veya direktör silebilir.
+- **Varsayımlar:** Tahminler Baz piyasa senaryosuyla hesaplanır: reel büyüme %10, enflasyon %24,1 (TCMB Piyasa Katılımcıları Anketi, Aralık 2026, 12 ay sonrası TÜFE beklentisi). Kötümser / İyimser senaryolar ve tüm model sabitleri (ROAS, esneklik, kurulum maliyetleri vb.) `piyasa_senaryolari` ve `model_varsayimlari` tablolarındadır; tümü tahmindir.
+- **Kararı yönetici verir:** Karar barı bir seçeneği önermez ve "en iyi" değeri işaretlemez.
 
 ## Kurulum
 
@@ -127,8 +116,8 @@ Panel ham verinin yanında yalnızca aşağıdaki açık formüllerle türetilen
 | `kategoriler`, `kategori_sezon` | Kategori hacmi, iade, komisyon, büyüme; aylık sezon katsayıları |
 | `kaynaklar` | Veri kaynakları |
 | `piyasa_senaryolari` | Kötümser / Baz / İyimser piyasa varsayımları |
-| `senaryo_parametreleri` | Ekranlardaki senaryo kaydırıcılarının tanımı (ad, birim, aralık, varsayılan) |
-| `model_varsayimlari` | Senaryo modelindeki sabitler (tahmin) |
+| `senaryo_parametreleri` | Karar barı kaydırıcılarının tanımı (ad, birim, aralık, varsayılan) |
+| `model_varsayimlari` | Tahmin modelindeki sabitler (tahmin) |
 | `senaryolar` | Yöneticilerin kaydettiği senaryolar (parametreler JSON kolonunda) |
 | `v_il_ozet`, `v_bolge_ozet`, `v_kategori_matris`, `v_senaryolar` | İl özeti, bölge özeti, kategori net katkısı, kayıtlı senaryolar + kaydeden |
 
@@ -148,8 +137,8 @@ Tümü oturum gerektirir.
 | GET | `/api/kategori` | S5 kategori verileri ve sezon etkisi |
 | GET | `/api/il/:plaka` | Haritada seçilen ilin verileri |
 | GET | `/api/kaynaklar` | Veri kaynakları |
-| GET | `/api/senaryo/tanim` | Senaryo kaydırıcıları, piyasa senaryoları, model varsayımları |
-| POST | `/api/senaryo/hesapla` | `{ soru, parametreler }` için üç piyasa senaryosunda 6 / 12 ay sonuçları |
+| GET | `/api/senaryo/tanim` | Karar barı kaydırıcıları, piyasa senaryoları, model varsayımları |
+| POST | `/api/senaryo/hesapla` | `{ soru, parametreler }` için 6 / 12 ay tahmini (Kötümser / Baz / İyimser) |
 | GET / POST | `/api/senaryolar` | Kayıtlı senaryoları listeler (`?soru=S1`) / yeni senaryo kaydeder |
 | DELETE | `/api/senaryolar/:id` | Senaryoyu siler (kaydeden veya direktör) |
 
@@ -163,12 +152,12 @@ trendyol_kds/
 │   ├── routes/auth.js         # Giriş / çıkış
 │   ├── routes/api.js          # Dashboard API uçları
 │   ├── services/kds.js        # S1-S5 göstergelerinin hesaplanması
-│   └── services/senaryo.js    # 6 / 12 ay senaryo modeli
+│   └── services/senaryo.js    # Karar barı: 6 / 12 ay tahmin modeli
 ├── public/
 │   ├── login.html, index.html
 │   ├── css/style.css
 │   ├── js/app.js              # Ekranlar ve grafikler
-│   ├── js/senaryo.js          # Senaryo barı ve karşılaştırma ekranı
+│   ├── js/senaryo.js          # Karar barı ve senaryo karşılaştırma ekranı
 │   ├── js/harita.js           # SVG Türkiye haritası
 │   └── data/turkiye-iller.geojson
 └── database/
@@ -189,7 +178,7 @@ Veriler internetteki açık kaynaklardan derlenmiştir (erişim: Aralık 2026). 
 - **Trendyol 2025 Sosyoekonomik Etki Raporu**: 250 bin+ iş ortağı, satıcıların %50'si Marmara, %15'i İç Anadolu, %13'ü Ege; 40 milyon+ müşteri. [DHA](https://www.dha.com.tr/ekonomi/trendyol-2025-sosyoekonomik-etki-raporu-yayimlandi-2906547)
 - **Trendyol Gel-Al**: 81 ilde 10.000 nokta, 26 ilde 1.800 akıllı dolap (500'ü Trendyol Express), 7.300 esnaf noktası (Nisan 2026). [DHA](https://www.dha.com.tr/kurumsal/trendyol-gel-al-noktalarini-81-ilde-10-bin-noktaya-ulastirdigini-duyurdu-2863350)
 - **Trendyol 2025 ilk yarı il bazlı satış dağılımı** (bölgelerin en çok satan ürünleri: Marmara ve Ege'de elbise, İç ve Doğu Anadolu'da telefon kılıfı, Karadeniz'de çorap, Akdeniz ve Güneydoğu'da parfüm). [Karar](https://www.karar.com/ekonomi-haberleri/e-ticaret-patlamasi-hangi-sehirde-en-cok-hangi-urunler-satildi-1978204)
-- **TCMB Piyasa Katılımcıları Anketi, Aralık 2026**: 2026 sonu TÜFE beklentisi %29,93, 12 ay sonrası %24,11 (senaryo analizinin enflasyon varsayımı). [Borsagündem](https://www.borsagundem.com.tr/tcmb-anketinde-yil-sonu-enflasyon-beklentisi-geriledi-2027-faiz-ve-dolar-tahmini-yukseldi)
+- **TCMB Piyasa Katılımcıları Anketi, Aralık 2026**: 2026 sonu TÜFE beklentisi %29,93, 12 ay sonrası %24,11 (karar barının enflasyon varsayımı). [Borsagündem](https://www.borsagundem.com.tr/tcmb-anketinde-yil-sonu-enflasyon-beklentisi-geriledi-2027-faiz-ve-dolar-tahmini-yukseldi)
 - **Türkiye il sınırları GeoJSON**: [cihadturhan/tr-geojson](https://github.com/cihadturhan/tr-geojson) (sadeleştirilerek kullanıldı)
 
 ### Tahmin edilen değerler (şeffaf kurallar)

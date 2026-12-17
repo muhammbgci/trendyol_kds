@@ -133,10 +133,10 @@ router.get('/senaryo/tanim', sar(async (req, res) => {
   });
 }));
 
-// Verilen parametrelerle 6 / 12 aylık sonuçları üç piyasa senaryosunda hesaplar
+// Kaydırıcı değerleriyle 6 / 12 aylık tahmini hesaplar (üç piyasa senaryosunda)
 router.post('/senaryo/hesapla', sar(async (req, res) => {
   const { soru, parametreler } = req.body || {};
-  if (soru !== 'GENEL' && !SORULAR.includes(soru)) return res.status(400).json({ hata: 'Geçersiz soru.' });
+  if (!SORULAR.includes(soru)) return res.status(400).json({ hata: 'Geçersiz soru.' });
   res.json(senaryo.hesapla(soru, parametreler || {}, await senaryoVerisi()));
 }));
 

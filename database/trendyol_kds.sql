@@ -13,8 +13,8 @@
 --   il_gostergeler  : il bazında veri     v_kategori_matris: kategori net katkısı
 --   yillik_eticaret, aylik_talep_endeksi, v_senaryolar    : kayıtlı senaryolar + kaydeden
 --   odeme_yontemleri, kampanya_donemleri, kategoriler, kategori_sezon, kaynaklar
---   Senaryo analizi (6 / 12 ay): piyasa_senaryolari, senaryo_parametreleri,
---                                model_varsayimlari, senaryolar
+--   Karar barı ve senaryolar (6 / 12 ay tahmini): piyasa_senaryolari,
+--                                senaryo_parametreleri, model_varsayimlari, senaryolar
 -- =====================================================================
 
 SET NAMES utf8mb4;
@@ -140,9 +140,9 @@ CREATE TABLE kaynaklar (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- SENARYO ANALİZİ (6 ay / 12 ay "ne olur?" analizi)
--- Sistem seçenek önermez: yönetici varsayımları değiştirir, sonuçlar üç
--- piyasa senaryosunda hesaplanır (src/services/senaryo.js), kararı yönetici verir.
+-- KARAR BARI VE SENARYOLAR (6 ay / 12 ay tahmini)
+-- Sistem seçenek önermez: yönetici kaydırıcıları oynatır, 6 ve 12 ay sonundaki
+-- tahmin hesaplanır (src/services/senaryo.js), kararı yönetici verir.
 -- ---------------------------------------------------------------------
 
 -- 12) Piyasa senaryoları: Kötümser / Baz / İyimser
@@ -203,8 +203,8 @@ CREATE TABLE senaryolar (
 -- VERİLER
 -- ---------------------------------------------------------------------
 INSERT INTO `yoneticiler` (`kullanici_adi`, `ad_soyad`, `sifre_hash`, `rol`) VALUES
-  ('admin', 'Pazarlama Direktörü', '$2b$10$2WNj6iDEPZVa/2A0NWdhJOail/SPeVU5mrTttKKTzEX90Kv96dsKO', 'direktor'),
-  ('analist', 'Pazarlama Analisti', '$2b$10$0TFE1hAAtMNDXDYkClxFN.IkYlZXwXwHh/O2Lq1lPhaE8PtMykOv.', 'analist');
+  ('admin', 'Pazarlama Direktörü', '$2b$10$/fCBtnMu/Nhp66iV8TkNcOGRnKnHovN8Mf5hI6k7FfhBcO3I7nVAS', 'direktor'),
+  ('analist', 'Pazarlama Analisti', '$2b$10$sPKhae8TZlhc27xGbYf.beaEg8RwBf/59/nGpOhS7ZZnCdbL3GXWi', 'analist');
 INSERT INTO `bolgeler` (`id`, `ad`, `favori_urun`, `favori_kategori`) VALUES
   (1, 'Marmara', 'Elbise', 'Giyim, Ayakkabı & Aksesuar'),
   (2, 'Ege', 'Elbise', 'Giyim, Ayakkabı & Aksesuar'),

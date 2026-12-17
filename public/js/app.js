@@ -1,8 +1,8 @@
 /* =====================================================================
  * Trendyol KDS - Dashboard
  * Panel karar vermez: her ekran bir karar sorusuna ait verileri gösterir,
- * kararı yönetici verir. Düzen: Soru → 3 gösterge → senaryo barı (6 / 12 ay)
- * → harita/grafikler → tablo. Senaryo barı: public/js/senaryo.js
+ * kararı yönetici verir. Düzen: Soru → 3 gösterge → harita/grafikler → tablo
+ * → karar barı (6 / 12 ay tahmini, public/js/senaryo.js)
  * ===================================================================== */
 
 // ---------------- Yardımcılar ----------------
@@ -177,7 +177,6 @@ document.querySelectorAll('.menu-ogesi[data-bolum]').forEach((m) => m.addEventLi
 // =====================================================================
 async function ozetYukle() {
   const d = await api('/ozet');
-  senaryoPaneli('#snr-GENEL', 'GENEL').catch((e) => bildir(e.message));
   kpiCiz('#ozetKpi', [
     { etiket: `E-ticaret hacmi (${d.kpi.yil})`, deger: fmt(d.kpi.hacim_milyar_tl / 1000, 2), birim: 'trilyon ₺', not: `Yıllık büyüme %${fmt(d.kpi.buyume_orani)} · ETBİS`, vurgu: true },
     { etiket: 'Ortalama teslim süresi', deger: fmt(d.kpi.ort_teslim_saat), birim: 'saat', not: 'Türkiye geneli · ETBİS 2025' },
@@ -219,7 +218,7 @@ async function ozetYukle() {
 // =====================================================================
 async function pazarYukle() {
   const d = await api('/pazar');
-  senaryoPaneli('#snr-S1', 'S1').catch((e) => bildir(e.message));
+  kararBari('#kb-S1', 'S1').catch((e) => bildir(e.message));
   const b = d.buyuksehir, a = d.anadolu;
   kpiCiz('#butceKpi', [
     { etiket: 'Büyükşehirler (İstanbul, Ankara, İzmir)', deger: '%' + fmt(b.pazar_payi), birim: 'satış payı', not: `Nüfus payı %${fmt(b.nufus_payi)} · kişi başı ${fmt(b.kisi_basi_tl / 1000, 1)} bin ₺`, vurgu: true },
@@ -261,7 +260,7 @@ async function pazarYukle() {
 // =====================================================================
 async function kampanyaYukle() {
   const d = await api('/kampanya');
-  senaryoPaneli('#snr-S2', 'S2').catch((e) => bildir(e.message));
+  kararBari('#kb-S2', 'S2').catch((e) => bildir(e.message));
   const o = d.ozet;
   kpiCiz('#kampanyaKpi', [
     { etiket: 'Yılın en yoğun ayı', deger: o.zirve.ay, metin: true, not: `Talep ortalama ayın ${fmt(o.zirve.katsayi, 2)} katı · en sakin ay ${o.dip.ay} (${fmt(o.dip.katsayi, 2)})`, vurgu: true },
@@ -303,7 +302,7 @@ async function kampanyaYukle() {
 // =====================================================================
 async function lojistikYukle() {
   const d = await api('/lojistik');
-  senaryoPaneli('#snr-S3', 'S3').catch((e) => bildir(e.message));
+  kararBari('#kb-S3', 'S3').catch((e) => bildir(e.message));
   const o = d.ozet;
   $('#trYogunluk').textContent = fmt(o.tr_yogunluk);
   kpiCiz('#lojistikKpi', [
@@ -349,7 +348,7 @@ async function lojistikYukle() {
 // =====================================================================
 async function saticiYukle() {
   const d = await api('/satici');
-  senaryoPaneli('#snr-S4', 'S4').catch((e) => bildir(e.message));
+  kararBari('#kb-S4', 'S4').catch((e) => bildir(e.message));
   const o = d.ozet;
   kpiCiz('#saticiKpi', [
     { etiket: 'Trendyol satıcı (iş ortağı)', deger: fmt(o.toplam_satici / 1000, 0), birim: 'bin', not: `Satıcıların %${fmt(o.marmara_payi)}'ı Marmara'da` },
@@ -397,7 +396,7 @@ async function saticiYukle() {
 // =====================================================================
 async function kategoriYukle() {
   const d = await api('/kategori');
-  senaryoPaneli('#snr-S5', 'S5').catch((e) => bildir(e.message));
+  kararBari('#kb-S5', 'S5').catch((e) => bildir(e.message));
   $('#stokAlt').textContent = `${d.donem} döneminde talep payının bugünkü paya göre değişimi (%) · sezon katsayıları ve büyümeye göre`;
   const o = d.ozet, ks = d.kategoriler;
   kpiCiz('#kategoriKpi', [
@@ -464,8 +463,6 @@ $('#kaynakBtn').addEventListener('click', async () => {
   $('#kaynakModal').classList.add('acik');
 });
 $('#kaynakKapat').addEventListener('click', () => $('#kaynakModal').classList.remove('acik'));
-$('#varsayimKapat').addEventListener('click', () => $('#varsayimModal').classList.remove('acik'));
-$('#varsayimModal').addEventListener('click', (e) => { if (e.target.id === 'varsayimModal') e.target.classList.remove('acik'); });
 $('#kaynakModal').addEventListener('click', (e) => { if (e.target.id === 'kaynakModal') e.target.classList.remove('acik'); });
 $('#cikisBtn').addEventListener('click', async () => { await fetch('/auth/cikis', { method: 'POST' }); location.href = '/giris'; });
 
