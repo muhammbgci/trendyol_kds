@@ -1,8 +1,9 @@
 /* =====================================================================
  * Trendyol KDS - Dashboard
  * Panel karar vermez: her ekran bir karar sorusuna ait verileri gösterir,
- * kararı yönetici verir. Düzen: Soru → 3 gösterge → harita/grafikler → tablo
- * → karar barı (6 / 12 ay tahmini, public/js/senaryo.js)
+ * kararı yönetici verir. Her ekran iki yarıdan oluşur:
+ *   1) Bilgi Sistemi: soru → "ne görüyoruz?" → göstergeler → harita / grafikler → tablo
+ *   2) Karar Destek · What-if: varsayımlar → 6 / 12 ay sonuçları (public/js/senaryo.js)
  * ===================================================================== */
 
 // ---------------- Yardımcılar ----------------
@@ -101,6 +102,16 @@ function tabloCiz(hedef, kolonlar, satirlar) {
   $(hedef).innerHTML = `<thead><tr>${kolonlar.map((k) => `<th class="${k.s ? 's' : ''}">${k.ad}</th>`).join('')}</tr></thead>
     <tbody>${satirlar.map((s) => `<tr>${kolonlar.map((k) => `<td class="${k.s ? 's' : ''}">${k.f(s)}</td>`).join('')}</tr>`).join('')}</tbody>`;
 }
+// "Bu bölümde ne görüyoruz?" kutusu: verilerden üretilen sade cümleler (yorum ve karar yöneticiye aittir)
+function anlatimCiz(hedef, maddeler) {
+  $(hedef).innerHTML = `<h4>Bu bölümde ne görüyoruz?</h4><ul>${maddeler.map((m) => `<li>${m}</li>`).join('')}</ul>`;
+}
+// Bölüm içi gezinme (1 Bilgi Sistemi / 2 What-if)
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-hedef]');
+  if (b) document.getElementById(b.dataset.hedef)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+const PALET = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
 const satir = (ad, deger, tr) => `<div class="satir"><span>${ad}</span><b>${deger}${tr ? `<small>TR ${tr}</small>` : ''}</b></div>`;
 
 // Harita (GeoJSON bir kez yüklenir)
@@ -176,7 +187,8 @@ document.querySelectorAll('.menu-ogesi[data-bolum]').forEach((m) => m.addEventLi
 // GENEL BAKIŞ
 // =====================================================================
 async function ozetYukle() {
-  const d = await api('/ozet');
+  const [d, kp, kt] = await Promise.all([api('/ozet'), api('/kampanya'), api('/kategori')]);
+  ozetWiYukle().catch((e) => bildir(e.message));
   kpiCiz('#ozetKpi', [
     { etiket: `E-ticaret hacmi (${d.kpi.yil})`, deger: fmt(d.kpi.hacim_milyar_tl / 1000, 2), birim: 'trilyon ₺', not: `Yıllık büyüme %${fmt(d.kpi.buyume_orani)} · ETBİS`, vurgu: true },
     { etiket: 'Ortalama teslim süresi', deger: fmt(d.kpi.ort_teslim_saat), birim: 'saat', not: 'Türkiye geneli · ETBİS 2025' },
@@ -201,6 +213,24 @@ async function ozetYukle() {
       scales: { x: { grid: { display: false } }, y: { ticks: { callback: (v) => fmt(v, 0) } } },
     },
   });
+  // Aylara göre talep (çizgi), kategori payları (halka), ödeme yöntemleri (pasta)
+  grafik('gOzetMevsim', {
+    type: 'line',
+    data: { labels: kp.mevsim.map((m) => m.ay.slice(0, 3)), datasets: [{ data: kp.mevsim.map((m) => m.katsayi), borderColor: R.tur, backgroundColor: R.tur + '22', fill: { value: 1 }, cubicInterpolationMode: 'monotone', pointRadius: 3, pointBackgroundColor: R.tur }] },
+    options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => `Talep: ${fmt(c.raw, 2)} (ortalama ay = 1,00)` } } },
+      scales: { x: { grid: { display: false } }, y: { ticks: { callback: (v) => fmt(v, 2) } } } },
+  });
+  const kat = [...kt.kategoriler].sort((a, b) => b.hacim_payi - a.hacim_payi);
+  grafik('gOzetKategori', {
+    type: 'doughnut',
+    data: { labels: kat.map((k) => kisa(k.ad)), datasets: [{ data: kat.map((k) => k.hacim_payi), backgroundColor: PALET, borderColor: '#fff', borderWidth: 2 }] },
+    options: { cutout: '58%', plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 11 } } }, tooltip: { callbacks: { label: (c) => `${c.label}: %${fmt(c.raw)}` } } } },
+  });
+  grafik('gOzetOdeme', {
+    type: 'pie',
+    data: { labels: kp.odeme.map((x) => x.ad), datasets: [{ data: kp.odeme.map((x) => x.pay), backgroundColor: [R.tur, R.mavi, R.yesil, R.griKoyu], borderColor: '#fff', borderWidth: 2 }] },
+    options: { plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 11 } } }, tooltip: { callbacks: { label: (c) => `${c.label}: %${fmt(c.raw)}` } } } },
+  });
   grafik('gBolge', {
     type: 'bar',
     data: { labels: d.bolgeler.map((b) => b.bolge), datasets: [{ data: d.bolgeler.map((b) => b.pazar_payi), backgroundColor: R.tur, ...cubuk }] },
@@ -211,6 +241,45 @@ async function ozetYukle() {
       scales: { x: { ticks: { callback: (v) => '%' + v } }, y: { grid: { display: false } } },
     },
   });
+}
+
+// Genel Bakış · What-if yarısı: piyasa tahmini + her sorunun başlangıç değerleri
+async function ozetWiYukle() {
+  const [pt, t] = await Promise.all([api('/senaryo/pazar'), tanimAl()]);
+  const renk = { kotumser: R.griKoyu, baz: R.tur, iyimser: R.mavi };
+  $('#pazarTahminAlt').textContent = `Milyar ₺ / ay · ${pt.aylar[0]} – ${pt.aylar[11]} · enflasyon varsayımı %${fmt(pt.enflasyon)} · reel büyüme: ${pt.piyasalar.map((p) => `${p.ad} %${fmt(p.reel_buyume, 0)}`).join(', ')}`;
+  grafik('gPazarTahmin', {
+    type: 'line',
+    data: { labels: pt.aylar, datasets: pt.piyasalar.map((p) => ({ label: p.ad, data: p.seri, borderColor: renk[p.kod] || R.tur, backgroundColor: (renk[p.kod] || R.tur) + '18',
+      borderWidth: p.kod === 'baz' ? 3 : 2, borderDash: p.kod === 'baz' ? [] : [6, 4], pointRadius: p.kod === 'baz' ? 3 : 0, tension: 0.3, fill: false })) },
+    options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'top', align: 'end' }, tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${fmt(c.raw, 0)} milyar ₺` } } },
+      scales: { x: { grid: { display: false } }, y: { ticks: { callback: (v) => fmt(v, 0) } } } },
+  });
+  grafik('gPazarToplam', {
+    type: 'bar',
+    data: { labels: pt.piyasalar.map((p) => p.ad), datasets: [
+      { label: '6 ay', data: pt.piyasalar.map((p) => p.toplam6), backgroundColor: R.turAcik, ...cubuk, maxBarThickness: 34 },
+      { label: '12 ay', data: pt.piyasalar.map((p) => p.toplam12), backgroundColor: pt.piyasalar.map((p) => renk[p.kod] || R.tur), ...cubuk, maxBarThickness: 34 },
+    ] },
+    options: { layout: { padding: { top: 20 } }, plugins: { legend: { display: false }, degerEtiketi: { goster: true, metin: (v) => fmt(v / 1000, 1) + ' tr' },
+      tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${fmt(c.raw, 0)} milyar ₺` } } },
+      scales: { x: { grid: { display: false } }, y: { ticks: { callback: (v) => fmt(v / 1000, 0) + ' tr' } } } },
+  });
+  const sonuclar = await Promise.all(Object.keys(SORU_AD).map((s) => hesaplaApi(s, {})));
+  $('#ozetWi').innerHTML = sonuclar.map((r) => {
+    const baz = r.sonuclar.baz.metrikler;
+    const kaydiricilar = t.parametreler.filter((d) => d.soru === r.soru && d.tip === 'aralik').map((d) => kacis(d.ad.replace(/\s*\(.*\)/, ''))).join(' · ');
+    return `<button class="kart soru-kart wi-kart" data-wi="${SORU_SAYFA[r.soru]}">
+      <div class="ust"><span class="no">${r.soru}</span>${SORU_AD[r.soru]}</div>
+      <div class="kaydirici">Değiştirilebilen: ${kaydiricilar}</div>
+      <div class="veri">${r.metrikler.map((m) => `<div>${kacis(m.ad)}<span class="iki-kucuk"><span><small>6 ay</small>${mFmt(m, baz[m.anahtar][0], ISARETLI.includes(m.anahtar))}</span><span><small>12 ay</small>${mFmt(m, baz[m.anahtar][1], ISARETLI.includes(m.anahtar))}</span></span></div>`).join('')}</div>
+      <span class="git">What-if’i aç →</span>
+    </button>`;
+  }).join('');
+  document.querySelectorAll('#ozetWi [data-wi]').forEach((b) => b.addEventListener('click', () => {
+    bolumAc(b.dataset.wi);
+    setTimeout(() => document.getElementById(b.dataset.wi + '-wi')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 700);
+  }));
 }
 
 // =====================================================================
@@ -245,6 +314,37 @@ async function pazarYukle() {
         tooltip: { callbacks: { label: (c) => `${c.dataset.label}: %${fmt(c.raw)}`, afterBody: (c) => `Büyüme: %${fmt(d.bolgeler[c[0].dataIndex].buyume_orani)}` } } },
       scales: { x: { ticks: { callback: (v) => '%' + v } }, y: { grid: { display: false } } },
     },
+  });
+  anlatimCiz('#butceAnlatim', [
+    `Türkiye nüfusunun <b>%${fmt(b.nufus_payi)}</b>'i İstanbul, Ankara ve İzmir'de yaşıyor ama e-ticaret satışlarının <b>%${fmt(b.pazar_payi)}</b>'i bu üç ilden geliyor.`,
+    `Diğer 78 ilde e-ticaret yılda <b>%${fmt(a.buyume_orani)}</b> büyüyor; büyükşehirlerde bu oran <b>%${fmt(b.buyume_orani)}</b>.`,
+    `En hızlı büyüyen il <b>${kacis(d.yukselen[0].ad)}</b> (%${fmt(d.yukselen[0].buyume_orani)}). Haritada koyu renkli iller daha hızlı büyüyor.`,
+  ]);
+  // İller: kişi başı harcama × büyüme (kabarcık)
+  const ilGrup = [true, false].map((bs) => d.iller.filter((i) => i.buyuksehir === bs));
+  grafik('gPazarDagilim', {
+    type: 'bubble',
+    data: { datasets: ilGrup.map((g, k) => ({ label: k === 0 ? 'İstanbul, Ankara, İzmir' : 'Diğer 78 il',
+      data: g.map((i) => ({ x: i.kisi_basi_tl / 1000, y: i.buyume_orani, r: 3 + Math.sqrt(i.pazar_payi) * 3.2, ad: i.ad })),
+      backgroundColor: k === 0 ? R.tur + 'cc' : R.mavi + '55', borderColor: k === 0 ? R.tur : R.mavi, borderWidth: 1 })) },
+    options: { plugins: { legend: { position: 'top', align: 'start' },
+      tooltip: { callbacks: { label: (c) => `${c.raw.ad}: kişi başı ${fmt(c.raw.x, 1)} bin ₺ · büyüme %${fmt(c.raw.y)}` } } },
+      scales: { x: { title: { display: true, text: 'Kişi başı harcama (bin ₺)' } }, y: { title: { display: true, text: 'Yıllık büyüme (%)' } } } },
+  });
+  grafik('gPazarHalka', {
+    type: 'doughnut',
+    data: { labels: ['İstanbul, Ankara, İzmir', 'Diğer 78 il'], datasets: [
+      { label: 'Satış payı', data: [b.pazar_payi, a.pazar_payi], backgroundColor: [R.tur, R.mavi], borderColor: '#fff', borderWidth: 2 },
+      { label: 'Nüfus payı', data: [b.nufus_payi, a.nufus_payi], backgroundColor: [R.turAcik, '#b9d6f6'], borderColor: '#fff', borderWidth: 2 },
+    ] },
+    options: { cutout: '38%', plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => `${c.dataset.label} · ${c.label}: %${fmt(c.raw)}` } } } },
+    plugins: [{ id: 'halkaEtiket', afterDraw(c) {
+      const { ctx } = c; ctx.save(); ctx.font = `600 11px ${Chart.defaults.font.family}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      c.data.datasets.forEach((ds, di) => c.getDatasetMeta(di).data.forEach((el, i) => {
+        const p = el.tooltipPosition(); ctx.fillStyle = di === 0 ? '#fff' : R.metin; ctx.fillText(`${di === 0 ? 'Satış' : 'Nüfus'} %${fmt(ds.data[i], 0)}`, p.x, p.y);
+      }));
+      ctx.restore();
+    } }],
   });
   tabloCiz('#butceTablo', [
     { ad: 'İl', f: (i) => `<b>${kacis(i.ad)}</b>` },
@@ -285,6 +385,28 @@ async function kampanyaYukle() {
     options: { cutout: '62%', plugins: { legend: { position: 'bottom', labels: { generateLabels: (c) => c.data.labels.map((l, i) => ({ text: `${l}  %${fmt(c.data.datasets[0].data[i])}`, fillStyle: odemeRenk[i], strokeStyle: odemeRenk[i], pointStyle: 'rectRounded', index: i })) } },
       tooltip: { callbacks: { label: (c) => `${c.label}: %${fmt(c.raw)}` } } } },
   });
+  anlatimCiz('#kampanyaAnlatim', [
+    `Yılın en yoğun ayı <b>${kacis(o.zirve.ay)}</b>: talep ortalama ayın <b>${fmt(o.zirve.katsayi, 2)}</b> katı. En sakin ay <b>${kacis(o.dip.ay)}</b>.`,
+    `E-ticaret ödemelerinin <b>%${fmt(o.kart_payi)}</b>'i kartla yapılıyor; taksit ve alışveriş kredisi kampanyaların önemli bir parçası.`,
+    `Sıradaki özel dönem <b>${kacis(o.sonraki.ad)}</b>, <b>${o.sonraki.kalan_gun} gün</b> sonra başlıyor.`,
+  ]);
+  const payli = d.mevsim.filter((m) => m.eticaret_payi != null);
+  grafik('gKampanyaPay', {
+    type: 'line',
+    data: { labels: payli.map((m) => m.ay.slice(0, 3)), datasets: [{ data: payli.map((m) => m.eticaret_payi), borderColor: R.mavi, backgroundColor: R.mavi + '1f', fill: true, cubicInterpolationMode: 'monotone', pointRadius: 3.5, pointBackgroundColor: R.mavi }] },
+    options: { layout: { padding: { top: 18, right: 22, left: 6 } }, plugins: { legend: { display: false }, degerEtiketi: { goster: true, metin: (v) => '%' + fmt(v) },
+      tooltip: { callbacks: { label: (c) => `E-ticaret payı: %${fmt(c.raw)}` } } },
+      scales: { x: { grid: { display: false } }, y: { ticks: { callback: (v) => '%' + fmt(v, 0) } } } },
+  });
+  const donem = d.takvim.filter((p) => p.tur !== 'sezon').slice(0, 9);
+  grafik('gKampanyaDonem', {
+    type: 'bar',
+    data: { labels: donem.map((p) => p.ad.replace(/\s\d{4}(\/\d{4})?$/, '')), datasets: [{ data: donem.map((p) => p.ay_talep_katsayisi), backgroundColor: donem.map((p) => (p.ay_talep_katsayisi >= 1 ? R.tur : R.gri)), ...cubuk, maxBarThickness: 16 }] },
+    options: { indexAxis: 'y', layout: { padding: { right: 40, top: 14 } }, plugins: { legend: { display: false }, degerEtiketi: { goster: true, metin: (v) => fmt(v, 2) },
+      dikeyCizgi: { isaretler: [[1, 'ortalama ay = 1,00']] },
+      tooltip: { callbacks: { label: (c) => { const p = donem[c.dataIndex]; return [`${tarihKisa(p.baslangic)} – ${tarihKisa(p.bitis)} · ${p.kalan_gun} gün sonra`, `Ay talebi: ${fmt(c.raw, 2)}`]; } } } },
+      scales: { y: { grid: { display: false } }, x: { min: 0.8, max: 1.25, ticks: { callback: (v) => fmt(v, 2) } } } },
+  });
   const TUR = { kampanya: 'Kampanya', bayram: 'Bayram', ozel_gun: 'Özel gün', sezon: 'Sezon' };
   tabloCiz('#kampanyaTablo', [
     { ad: 'Dönem', f: (p) => `<b>${kacis(p.ad)}</b>` },
@@ -317,6 +439,32 @@ async function lojistikYukle() {
       kargo_maliyet_endeksi: { ad: 'Kargo maliyeti (İst.=100)', birim: (v) => fmt(v, 0) },
       gelal_100bin: { ad: 'Gel-Al / 100 bin kişi', birim: (v) => fmt(v), ters: true },
     },
+  });
+  anlatimCiz('#lojistikAnlatim', [
+    `Türkiye'de bir sipariş ortalama <b>${fmt(o.tr_teslim)} saatte</b> teslim ediliyor; en yavaş bölge <b>${kacis(d.bolgeler[0].bolge)}</b> (${fmt(d.bolgeler[0].ort_teslim_saat)} sa).`,
+    `<b>${o.uzun_teslim_il} ilde</b> teslimat 55 saati aşıyor; bu iller haritada koyu renkte.`,
+    `100 bin kişiye <b>${fmt(o.tr_yogunluk)}</b> Gel-Al noktası düşüyor; <b>${o.dolapsiz_il} ilde</b> akıllı teslimat dolabı yok.`,
+  ]);
+  grafik('gLojDagilim', {
+    type: 'scatter',
+    data: { datasets: [
+      { label: '55 saati aşan iller', data: d.iller.filter((i) => i.ort_teslim_saat > 55).map((i) => ({ x: i.gelal_100bin, y: i.ort_teslim_saat, ad: i.ad })), backgroundColor: R.tur, pointRadius: 5 },
+      { label: 'Diğer iller', data: d.iller.filter((i) => i.ort_teslim_saat <= 55).map((i) => ({ x: i.gelal_100bin, y: i.ort_teslim_saat, ad: i.ad })), backgroundColor: R.mavi + '88', pointRadius: 4 },
+    ] },
+    options: { plugins: { legend: { position: 'top', align: 'start' }, tooltip: { callbacks: { label: (c) => `${c.raw.ad}: ${fmt(c.raw.y)} sa · Gel-Al ${fmt(c.raw.x)}` } },
+      dikeyCizgi: { isaretler: [[o.tr_yogunluk, `TR ${fmt(o.tr_yogunluk)}`]] } },
+      scales: { x: { title: { display: true, text: 'Gel-Al noktası / 100 bin kişi' } }, y: { title: { display: true, text: 'Teslim süresi (saat)' } } } },
+  });
+  const dolapli = d.iller.filter((i) => i.akilli_dolap > 0).length;
+  grafik('gLojDolap', {
+    type: 'doughnut',
+    data: { labels: [`Dolap var (${dolapli} il)`, `Dolap yok (${81 - dolapli} il)`], datasets: [{ data: [dolapli, 81 - dolapli], backgroundColor: [R.yesil, R.gri], borderColor: '#fff', borderWidth: 3 }] },
+    options: { cutout: '64%', plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => `${c.label}` } } } },
+    plugins: [{ id: 'merkez', afterDraw(c) {
+      const { ctx, chartArea: a } = c; const x = (a.left + a.right) / 2, y = (a.top + a.bottom) / 2;
+      ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = R.metin; ctx.font = `750 30px ${Chart.defaults.font.family}`; ctx.fillText(`${dolapli}/81`, x, y + 4);
+      ctx.font = `500 12px ${Chart.defaults.font.family}`; ctx.fillStyle = R.metin2; ctx.fillText('ilde akıllı dolap', x, y + 24); ctx.restore();
+    } }],
   });
   const bl = d.bolgeler;
   grafik('gLojistik', {
@@ -379,6 +527,30 @@ async function saticiYukle() {
       scales: { x: { ticks: { callback: (v) => '%' + v } }, y: { grid: { display: false } } },
     },
   });
+  anlatimCiz('#saticiAnlatim', [
+    `Trendyol'da <b>${fmt(o.toplam_satici / 1000, 0)} bin</b> satıcı var; bunların <b>%${fmt(o.marmara_payi)}</b>'i Marmara'da.`,
+    `<b>${o.acik_il} ilin</b> üretim (ihracat) payı, platformdaki satıcı payının 1,5 katından büyük: bu iller üretimine göre az temsil ediliyor.`,
+    `En büyük fark <b>${kacis(o.en_yuksek.ad)}</b>'de: üretim payı %${fmt(o.en_yuksek.uretim_payi, 2)}, satıcı payı %${fmt(o.en_yuksek.satici_payi, 2)}.`,
+  ]);
+  const mx = Math.max(...d.iller.map((i) => Math.max(i.uretim_payi, i.satici_payi)));
+  grafik('gSaticiDagilim', {
+    type: 'scatter',
+    data: { datasets: [
+      { label: 'İl', data: d.iller.map((i) => ({ x: i.uretim_payi, y: i.satici_payi, ad: i.ad, oran: i.oran })), backgroundColor: d.iller.map((i) => (i.oran > 1.5 ? R.tur : R.mavi + '99')), pointRadius: 5 },
+      { type: 'line', label: 'Üretim payı = satıcı payı', data: [{ x: 0.1, y: 0.1 }, { x: mx * 1.2, y: mx * 1.2 }], borderColor: R.griKoyu, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 },
+    ] },
+    options: { plugins: { legend: { position: 'top', align: 'start', labels: { filter: (l) => l.datasetIndex === 1 } },
+      tooltip: { filter: (c) => c.datasetIndex === 0, callbacks: { label: (c) => `${c.raw.ad}: üretim %${fmt(c.raw.x, 2)} · satıcı %${fmt(c.raw.y, 2)} · oran ${fmt(c.raw.oran)}×` } } },
+      scales: { x: { type: 'logarithmic', min: 0.3, title: { display: true, text: 'Üretim (ihracat) payı, % · log' }, ticks: { callback: (v) => ([0.5, 1, 2, 5, 10, 20, 40].includes(v) ? '%' + v : '') } },
+        y: { type: 'logarithmic', min: 0.1, title: { display: true, text: 'Satıcı payı, % · log' }, ticks: { callback: (v) => ([0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 40].includes(v) ? '%' + v : '') } } } },
+  });
+  const gruplar = [['Fazla temsil (oran < 1)', (i) => i.oran < 1, R.mavi], ['Dengeli (1 – 1,5)', (i) => i.oran >= 1 && i.oran <= 1.5, R.gri], ['Az temsil (oran > 1,5)', (i) => i.oran > 1.5, R.tur]];
+  grafik('gSaticiGrup', {
+    type: 'bar',
+    data: { labels: gruplar.map((g) => g[0]), datasets: [{ data: gruplar.map((g) => d.iller.filter(g[1]).length), backgroundColor: gruplar.map((g) => g[2]), ...cubuk, maxBarThickness: 70 }] },
+    options: { layout: { padding: { top: 22 } }, plugins: { legend: { display: false }, degerEtiketi: { goster: true, metin: (v) => `${v} il` }, tooltip: { callbacks: { label: (c) => `${c.raw} il` } } },
+      scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 } } } },
+  });
   tabloCiz('#saticiTablo', [
     { ad: 'İl', f: (i) => `<b>${kacis(i.ad)}</b>` },
     { ad: 'Bölge', f: (i) => kacis(i.bolge) },
@@ -439,6 +611,25 @@ async function kategoriYukle() {
         tooltip: { callbacks: { label: (c) => { const k = sezon[c.dataIndex]; return [`Bugünkü pay: %${fmt(k.hacim_payi)}`, `${d.donem} payı: %${fmt(k.donem_talep_payi)}`, `Değişim: ${fmt(k.talep_degisim)}%`]; } } } },
       scales: { x: { min: -10, max: 10, ticks: { stepSize: 5, callback: (v) => (v > 0 ? '+' : '') + v } }, y: { grid: { display: false } } },
     },
+  });
+  anlatimCiz('#kategoriAnlatim', [
+    `Pazarın en büyük kategorisi <b>${kacis(o.buyuk.ad)}</b>: ${fmt(o.buyuk.hacim_milyar_tl, 0)} milyar ₺, pazarın %${fmt(o.buyuk.hacim_payi)}'i.`,
+    `En hızlı büyüyen <b>${kacis(o.hizli.ad)}</b> (%${fmt(o.hizli.buyume_orani)}); 100 ₺ satıştan platforma en çok kalan <b>${kacis(o.karli.ad)}</b> (${fmt(o.karli.net_katki)} ₺).`,
+    `Sağ üstteki kategoriler hem hızlı büyüyor hem de yüksek katkı bırakıyor; sezon grafiği önümüzdeki 6 ayda talebin hangi kategoriye kayacağını gösteriyor.`,
+  ]);
+  const AY3 = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+  const dort = ks.slice(0, 4).map((k) => d.sezon.find((s) => s.id === k.id)).filter(Boolean);
+  grafik('gKategoriRadar', {
+    type: 'radar',
+    data: { labels: AY3, datasets: dort.map((s, i) => ({ label: kisa(s.ad), data: s.aylar, borderColor: PALET[i], backgroundColor: PALET[i] + '1c', borderWidth: 2, pointRadius: 2 })) },
+    options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${fmt(c.raw, 2)}` } } },
+      scales: { r: { suggestedMin: 0.6, ticks: { display: false }, grid: { color: '#eef0f5' }, angleLines: { color: '#eef0f5' }, pointLabels: { font: { size: 11 } } } } },
+  });
+  const kp2 = [...ks].sort((a, b) => b.hacim_payi - a.hacim_payi);
+  grafik('gKategoriPay', {
+    type: 'doughnut',
+    data: { labels: kp2.map((k) => kisa(k.ad)), datasets: [{ data: kp2.map((k) => k.hacim_payi), backgroundColor: PALET, borderColor: '#fff', borderWidth: 2 }] },
+    options: { cutout: '55%', plugins: { legend: { position: 'right' }, tooltip: { callbacks: { label: (c) => `${c.label}: %${fmt(c.raw)}` } } } },
   });
   tabloCiz('#kategoriTablo', [
     { ad: 'Kategori', f: (k) => `<b>${kacis(k.ad)}</b>${k.veri_turu === 'tahmin' ? '<span class="t-rozet" title="Hacim tahmini">t</span>' : ''}` },

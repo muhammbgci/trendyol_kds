@@ -378,9 +378,7 @@ function temizle(o) {
  */
 function hesapla(soru, gelen, veri, bugun = new Date()) {
   if (!MODELLER[soru]) throw Object.assign(new Error('Geçersiz senaryo sorusu.'), { durum: 400 });
-  const V = { ...VARSAYILAN };
-  veri.varsayimlar.forEach((x) => { V[x.anahtar] = Number(x.deger); });
-  const p = parametreleriHazirla(soru, gelen, veri.tanimlar);
+  const { V, p } = hazirlik(soru, gelen, veri);
   const aylar = donemAylari(bugun);
   const sonuclar = {};
   veri.piyasalar.forEach((ps) => { sonuclar[ps.kod] = temizle(MODELLER[soru](p, ps, veri, V, aylar)); });
@@ -392,4 +390,48 @@ function hesapla(soru, gelen, veri, bugun = new Date()) {
   };
 }
 
-module.exports = { hesapla, parametreleriHazirla, METRIKLER, VARSAYILAN, donemAylari };
+/** Hesap için model sabitleri ve parametreler */
+function hazirlik(soru, gelen, veri) {
+  const V = { ...VARSAYILAN };
+  veri.varsayimlar.forEach((x) => { V[x.anahtar] = Number(x.deger); });
+  return { V, p: parametreleriHazirla(soru, gelen, veri.tanimlar) };
+}
+
+/**
+ * Duyarlılık analizi: bir kaydırıcı en küçük değerinden en büyük değerine
+ * kaydırıldığında 6 ay / 12 ay sonuçlarının nasıl değiştiğini verir.
+ * Diğer kaydırıcılar yöneticinin seçtiği değerlerde sabit tutulur.
+ * Bir "en iyi" nokta işaretlenmez; eğri yalnızca ilişkiyi gösterir.
+ */
+function duyarlilik(soru, gelen, anahtar, veri, piyasaKodu = 'baz', bugun = new Date(), nokta = 11) {
+  if (!MODELLER[soru]) throw Object.assign(new Error('Geçersiz senaryo sorusu.'), { durum: 400 });
+  const d = veri.tanimlar.find((x) => x.anahtar === anahtar && x.soru === soru && x.tip === 'aralik');
+  if (!d) throw Object.assign(new Error('Geçersiz kaydırıcı.'), { durum: 400 });
+  const ps = veri.piyasalar.find((x) => x.kod === piyasaKodu) || veri.piyasalar.find((x) => x.kod === 'baz') || veri.piyasalar[0];
+  const { V, p } = hazirlik(soru, gelen, veri);
+  const aylar = donemAylari(bugun);
+  const mn = Number(d.min_deger), mx = Number(d.max_deger), adim = Number(d.adim);
+  const xler = [...new Set(Array.from({ length: nokta }, (_, k) => Math.round((mn + ((mx - mn) * k) / (nokta - 1)) / adim) * adim)
+    .map((x) => yuvarla(Math.min(mx, Math.max(mn, x)), 4)))];
+  return {
+    soru, anahtar, ad: d.ad, birim: d.birim, piyasa: ps.kod, secili: p[anahtar],
+    noktalar: xler.map((x) => ({ x, metrikler: temizle(MODELLER[soru]({ ...p, [anahtar]: x }, ps, veri, V, aylar).metrikler) })),
+  };
+}
+
+/** Genel e-ticaret hacminin önümüzdeki 12 ayı: üç piyasa senaryosunda (milyar ₺ / ay) */
+function pazarTahmini(veri, bugun = new Date()) {
+  const { V, p } = hazirlik('S1', {}, veri);
+  const aylar = donemAylari(bugun);
+  return {
+    aylar: aylar.map((a) => a.etiket),
+    piyasalar: veri.piyasalar.map((ps) => {
+      const { g, seri } = pazarSerisi(p, ps, veri, V, aylar);
+      return { kod: ps.kod, ad: ps.ad, nominal_buyume: yuvarla(g, 1), reel_buyume: ps.reel_buyume, seri: seri.map((x) => yuvarla(x, 1)),
+        toplam6: yuvarla(toplam(seri.slice(0, 6)), 0), toplam12: yuvarla(toplam(seri), 0) };
+    }),
+    enflasyon: p.enflasyon, trendyol_payi: V.trendyol_payi,
+  };
+}
+
+module.exports = { hesapla, duyarlilik, pazarTahmini, parametreleriHazirla, METRIKLER, VARSAYILAN, donemAylari };
