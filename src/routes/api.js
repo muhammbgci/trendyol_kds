@@ -20,9 +20,9 @@ async function kampanya() {
   const [{ sezon }, [[kampanyalar], [endeks], [odeme]]] = await Promise.all([
     kategoriVerisi(),
     Promise.all([
-      db.query("SELECT ad, tur, DATE_FORMAT(baslangic, '%Y-%m-%d') AS baslangic, DATE_FORMAT(bitis, '%Y-%m-%d') AS bitis, aciklama FROM kampanya_donemleri ORDER BY baslangic"),
+      db.query("SELECT ad, tur_kodu AS tur, DATE_FORMAT(baslangic, '%Y-%m-%d') AS baslangic, DATE_FORMAT(bitis, '%Y-%m-%d') AS bitis, aciklama FROM kampanya_donemleri ORDER BY baslangic"),
       db.query('SELECT yil, ay, bkm_reel_endeks, eticaret_payi FROM aylik_talep_endeksi ORDER BY yil, ay'),
-      db.query('SELECT ad, pay FROM odeme_yontemleri ORDER BY pay DESC'),
+      db.query('SELECT ad, pay FROM v_odeme_yontemleri ORDER BY pay DESC'),
     ]),
   ]);
   return kds.kampanyaTakvimi(kampanyalar, sezon, endeks, odeme);
@@ -41,7 +41,7 @@ router.get('/ben', (req, res) => res.json(req.session.yonetici));
 router.get('/ozet', sar(async (req, res) => {
   const [il, [yillik], [bolgeler], kp, kt] = await Promise.all([
     iller(),
-    db.query('SELECT * FROM yillik_eticaret ORDER BY yil'),
+    db.query('SELECT yil, hacim_milyar_tl, buyume_orani FROM yillik_eticaret ORDER BY yil'),
     db.query('SELECT * FROM v_bolge_ozet ORDER BY hacim_milyar_tl DESC'),
     kampanya(), kategori(),
   ]);
@@ -112,9 +112,10 @@ async function senaryoVerisi() {
     Promise.all([
       db.query('SELECT yil, hacim_milyar_tl FROM yillik_eticaret ORDER BY yil'),
       db.query('SELECT * FROM piyasa_senaryolari ORDER BY sira'),
-      db.query('SELECT * FROM senaryo_parametreleri ORDER BY id'),
-      db.query('SELECT soru, anahtar, deger, birim, aciklama FROM model_varsayimlari ORDER BY soru, anahtar'),
-      db.query("SELECT ad, tur, DATE_FORMAT(baslangic, '%Y-%m-%d') AS baslangic, DATE_FORMAT(bitis, '%Y-%m-%d') AS bitis FROM kampanya_donemleri"),
+      db.query(`SELECT id, soru_kodu AS soru, anahtar, ad, birim, tip, min_deger, max_deger, adim, varsayilan, aciklama
+                FROM senaryo_parametreleri ORDER BY id`),
+      db.query('SELECT soru_kodu AS soru, anahtar, deger, birim, aciklama FROM model_varsayimlari ORDER BY soru_kodu, anahtar'),
+      db.query("SELECT ad, tur_kodu AS tur, DATE_FORMAT(baslangic, '%Y-%m-%d') AS baslangic, DATE_FORMAT(bitis, '%Y-%m-%d') AS bitis FROM kampanya_donemleri"),
     ]),
   ]);
   const veri = { iller: il, kategoriler, sezon, mevsim: kp.mevsim, kampanyalar, yillik, piyasalar, tanimlar, varsayimlar };
@@ -122,6 +123,9 @@ async function senaryoVerisi() {
   return veri;
 }
 const SORULAR = ['S1', 'S2', 'S3', 'S4', 'S5'];
+// Silme yetkisi rol_yetkileri tablosundan gelir (girişte oturuma yazılır)
+const yetkili = (ben, kod) => (ben.yetkiler || []).includes(kod);
+const silebilir = (ben, s) => yetkili(ben, 'senaryo_sil_tumu') || (s.olusturan_id === ben.id && yetkili(ben, 'senaryo_sil_kendi'));
 const jsonOku = (x) => (typeof x === 'string' ? JSON.parse(x) : x || {}); // MariaDB JSON'u metin döndürür
 
 // Ekranların kaydırıcı tanımları, piyasa senaryoları ve model varsayımları
@@ -154,29 +158,42 @@ router.get('/senaryolar', sar(async (req, res) => {
     const h = senaryo.hesapla(s.soru, jsonOku(s.parametreler), v);
     return { ...s, parametreler: h.parametreler, metrikler: h.metrikler,
       sonuc: h.sonuclar[s.piyasa_kodu]?.metrikler, aralik: { kotumser: h.sonuclar.kotumser?.metrikler, iyimser: h.sonuclar.iyimser?.metrikler },
-      silinebilir: s.olusturan_id === ben.id || ben.rol === 'direktor' };
+      silinebilir: silebilir(ben, s) };
   }));
 }));
 
 router.post('/senaryolar', sar(async (req, res) => {
   const { soru, ad, piyasa_kodu: pk = 'baz', parametreler, aciklama } = req.body || {};
+  if (!yetkili(req.session.yonetici, 'senaryo_kaydet')) return res.status(403).json({ hata: 'Senaryo kaydetme yetkiniz yok.' });
   if (!SORULAR.includes(soru)) return res.status(400).json({ hata: 'Geçersiz soru.' });
   const temizAd = String(ad || '').trim().slice(0, 80);
   if (!temizAd) return res.status(400).json({ hata: 'Senaryoya bir ad verin.' });
   const v = await senaryoVerisi();
   if (!v.piyasalar.some((x) => x.kod === pk)) return res.status(400).json({ hata: 'Geçersiz piyasa senaryosu.' });
   const p = senaryo.parametreleriHazirla(soru, parametreler || {}, v.tanimlar);
-  const [r] = await db.query('INSERT INTO senaryolar (soru, ad, piyasa_kodu, parametreler, aciklama, olusturan_id) VALUES (?, ?, ?, ?, ?, ?)',
-    [soru, temizAd, pk, JSON.stringify(p), String(aciklama || '').trim().slice(0, 255) || null, req.session.yonetici.id]);
-  res.status(201).json({ id: r.insertId });
+  // Senaryo başlığı ve kaydırıcı değerleri (ara tablo) tek işlemde yazılır
+  const baglanti = await db.getConnection();
+  try {
+    await baglanti.beginTransaction();
+    const [r] = await baglanti.query('INSERT INTO senaryolar (soru_kodu, ad, piyasa_kodu, aciklama, olusturan_id) VALUES (?, ?, ?, ?, ?)',
+      [soru, temizAd, pk, String(aciklama || '').trim().slice(0, 255) || null, req.session.yonetici.id]);
+    const degerler = v.tanimlar.filter((d) => d.anahtar in p && (d.soru === soru || d.soru === 'ORTAK')).map((d) => [r.insertId, d.id, p[d.anahtar]]);
+    if (degerler.length) await baglanti.query('INSERT INTO senaryo_parametre_degerleri (senaryo_id, parametre_id, deger) VALUES ?', [degerler]);
+    await baglanti.commit();
+    res.status(201).json({ id: r.insertId });
+  } catch (e) {
+    await baglanti.rollback();
+    throw e;
+  } finally {
+    baglanti.release();
+  }
 }));
 
 router.delete('/senaryolar/:id', sar(async (req, res) => {
   const [[s]] = await db.query('SELECT id, olusturan_id FROM senaryolar WHERE id = ?', [Number(req.params.id)]);
   if (!s) return res.status(404).json({ hata: 'Senaryo bulunamadı.' });
-  const ben = req.session.yonetici;
-  if (s.olusturan_id !== ben.id && ben.rol !== 'direktor') return res.status(403).json({ hata: 'Bu senaryoyu yalnızca kaydeden kişi veya direktör silebilir.' });
-  await db.query('DELETE FROM senaryolar WHERE id = ?', [s.id]);
+  if (!silebilir(req.session.yonetici, s)) return res.status(403).json({ hata: 'Bu senaryoyu yalnızca kaydeden kişi veya direktör silebilir.' });
+  await db.query('DELETE FROM senaryolar WHERE id = ?', [s.id]); // parametre değerleri ON DELETE CASCADE ile silinir
   res.json({ silindi: true });
 }));
 
