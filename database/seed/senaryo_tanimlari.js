@@ -1,7 +1,7 @@
 /**
  * Trendyol KDS - Senaryo analizi tanımları
  * ------------------------------------------------------------------
- * Ekranların altındaki "Karar barı" (6 ay / 12 ay tahmini) ve kayıtlı senaryoların tanımları:
+ * Ekranların What-if bölümü (6 ay / 12 ay tahmini) ve kayıtlı senaryoların tanımları:
  *   piyasaSenaryolari : Kötümser / Baz / İyimser piyasa varsayımları
  *   parametreler      : her ekranda yöneticinin değiştirdiği kaydırıcılar
  *   modelVarsayimlari : modeldeki sabitler (şeffaflık için tabloda tutulur)

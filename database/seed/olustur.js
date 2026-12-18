@@ -140,15 +140,15 @@ const kaynakId = (kod) => { const n = KAYNAK_KODLARI.indexOf(kod); if (n < 0) th
 const ROLLER = [[1, 'direktor', 'Direktör'], [2, 'analist', 'Analist']];
 const YETKILER = [
   [1, 'panel_goruntule', 'Karar destek panelini görüntüleme'],
-  [2, 'senaryo_kaydet', 'Karar barından senaryo kaydetme'],
+  [2, 'senaryo_kaydet', 'What-if bölümünden senaryo kaydetme'],
   [3, 'senaryo_sil_kendi', 'Kendi kaydettiği senaryoyu silme'],
   [4, 'senaryo_sil_tumu', 'Tüm kullanıcıların senaryolarını silme'],
 ];
 const ROL_YETKILERI = [[1, 1], [1, 2], [1, 3], [1, 4], [2, 1], [2, 2], [2, 3]];
 
 const yoneticiler = [
-  ['admin', 'Pazarlama Direktörü', bcrypt.hashSync('Trendyol2026!', 10), 1],
-  ['analist', 'Pazarlama Analisti', bcrypt.hashSync('Analist2026!', 10), 2],
+  ['admin', 'Pazarlama Direktörü', bcrypt.hashSync('12345', 10), 1],
+  ['analist', 'Pazarlama Analisti', bcrypt.hashSync('12345', 10), 2],
 ];
 
 const AYLAR = [['Ocak', 'Oca'], ['Şubat', 'Şub'], ['Mart', 'Mar'], ['Nisan', 'Nis'], ['Mayıs', 'May'], ['Haziran', 'Haz'],
@@ -178,7 +178,7 @@ const VERI_SETLERI = [
   ['il_satici', 'Satıcı ve üretim', 'il_satici_uretim', 'Satıcı sayısı (bölge payları resmi) ve faaliyet illerine göre ihracat', ['trendyol_etki_2025', 'ihracat_ekim_2025', 'etbis_2025'], ['S4']],
   ['kategori', 'Kategoriler', 'kategoriler', 'Kategori hacmi, iade, komisyon ve büyüme', ['etbis_2025', 'dunya_eticaret_haritasi'], ['S5']],
   ['kategori_sezon', 'Kategori sezon katsayıları', 'kategori_sezon', 'Her kategorinin aylık talep katsayısı (1,00 = yıllık ortalama)', ['bkm_kartmetre'], ['S2', 'S5']],
-  ['senaryo_modeli', 'Senaryo modeli', 'model_varsayimlari', 'Karar barı kaydırıcıları, piyasa senaryoları ve model sabitleri', ['tcmb_anket_2026', 'etbis_2025'], ['ORTAK', 'S1', 'S2', 'S3', 'S4', 'S5']],
+  ['senaryo_modeli', 'Senaryo modeli', 'model_varsayimlari', 'What-if kaydırıcıları, piyasa senaryoları ve model sabitleri', ['tcmb_anket_2026', 'etbis_2025'], ['ORTAK', 'S1', 'S2', 'S3', 'S4', 'S5']],
 ];
 
 const KAMPANYA_TURLERI = [['kampanya', 'Kampanya'], ['bayram', 'Bayram'], ['ozel_gun', 'Özel gün'], ['sezon', 'Sezon']];
@@ -280,7 +280,7 @@ CREATE TABLE rol_yetkileri (
   INDEX ix_rol_yetkileri_yetki (yetki_id)
 ) ENGINE=InnoDB COMMENT='Hangi rolün hangi yetkiye sahip olduğu';
 
--- Şifreler bcrypt ile saklanır.  admin / Trendyol2026!     analist / Analist2026!
+-- Şifreler bcrypt ile saklanır.  admin / 12345     analist / 12345
 CREATE TABLE yoneticiler (
   id                INT UNSIGNED NOT NULL AUTO_INCREMENT,
   kullanici_adi     VARCHAR(50)  NOT NULL,
@@ -607,7 +607,7 @@ CREATE TABLE senaryo_parametreleri (
   CONSTRAINT uq_senaryo_parametreleri_soru_anahtar UNIQUE (soru_kodu, anahtar),
   CONSTRAINT fk_senaryo_parametreleri_soru FOREIGN KEY (soru_kodu) REFERENCES karar_sorulari (kod),
   CONSTRAINT ck_senaryo_parametreleri_aralik CHECK (min_deger <= varsayilan AND varsayilan <= max_deger AND adim > 0)
-) ENGINE=InnoDB COMMENT='Karar barı kaydırıcılarının tanımı';
+) ENGINE=InnoDB COMMENT='What-if kaydırıcılarının tanımı';
 
 CREATE TABLE model_varsayimlari (
   id        SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,

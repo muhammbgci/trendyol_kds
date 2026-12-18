@@ -106,7 +106,7 @@ erDiagram
 | `kategori_sezon` * | (`kategori_id`, `ay`) | Aylık sezon katsayısı |
 | `bolge_kategori_tercihleri` * | (`bolge_id`, `kategori_id`) | Bölgede en çok satan ürün |
 
-### F. Senaryo (karar barı, 6 / 12 ay)
+### F. Senaryo (What-if analizi, 6 / 12 ay)
 | Tablo | Anahtar | Açıklama |
 |---|---|---|
 | `piyasa_senaryolari` | `kod` | Kötümser / Baz / İyimser varsayımları |

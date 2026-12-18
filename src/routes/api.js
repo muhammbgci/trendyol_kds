@@ -30,7 +30,7 @@ async function kampanya() {
 async function kategori() {
   const { kategoriler, sezon } = await kategoriVerisi();
   const gelecekAy = ((new Date().getMonth() + 1) % 12) + 1;
-  return kds.kategoriGorunumu(kategoriler, sezon, gelecekAy, 6);
+  return { ...kds.kategoriGorunumu(kategoriler, sezon, gelecekAy, 6), sezon };
 }
 const fmt = (v, b = 1) => Number(v).toLocaleString('tr-TR', { minimumFractionDigits: b, maximumFractionDigits: b });
 const kisa = (ad) => ad.split(/[,/]/)[0].trim();
@@ -143,6 +143,17 @@ router.post('/senaryo/hesapla', sar(async (req, res) => {
   if (!SORULAR.includes(soru)) return res.status(400).json({ hata: 'Geçersiz soru.' });
   res.json(senaryo.hesapla(soru, parametreler || {}, await senaryoVerisi()));
 }));
+
+// Duyarlılık: bir kaydırıcının tüm aralığında 6 / 12 ay sonuçları (diğer kaydırıcılar sabit)
+router.post('/senaryo/duyarlilik', sar(async (req, res) => {
+  const { soru, parametreler, anahtar, piyasa } = req.body || {};
+  if (!SORULAR.includes(soru)) return res.status(400).json({ hata: 'Geçersiz soru.' });
+  try { res.json(senaryo.duyarlilik(soru, parametreler || {}, anahtar, await senaryoVerisi(), piyasa)); }
+  catch (e) { if (e.durum) return res.status(e.durum).json({ hata: e.message }); throw e; }
+}));
+
+// Genel e-ticaret hacminin 12 aylık tahmini (Kötümser / Baz / İyimser)
+router.get('/senaryo/pazar', sar(async (req, res) => res.json(senaryo.pazarTahmini(await senaryoVerisi()))));
 
 // Kayıtlı senaryolar: sonuçlar her istekte güncel modelle yeniden hesaplanır
 router.get('/senaryolar', sar(async (req, res) => {

@@ -89,7 +89,7 @@ CREATE TABLE rol_yetkileri (
   INDEX ix_rol_yetkileri_yetki (yetki_id)
 ) ENGINE=InnoDB COMMENT='Hangi rolün hangi yetkiye sahip olduğu';
 
--- Şifreler bcrypt ile saklanır.  admin / Trendyol2026!     analist / Analist2026!
+-- Şifreler bcrypt ile saklanır.  admin / 12345     analist / 12345
 CREATE TABLE yoneticiler (
   id                INT UNSIGNED NOT NULL AUTO_INCREMENT,
   kullanici_adi     VARCHAR(50)  NOT NULL,
@@ -416,7 +416,7 @@ CREATE TABLE senaryo_parametreleri (
   CONSTRAINT uq_senaryo_parametreleri_soru_anahtar UNIQUE (soru_kodu, anahtar),
   CONSTRAINT fk_senaryo_parametreleri_soru FOREIGN KEY (soru_kodu) REFERENCES karar_sorulari (kod),
   CONSTRAINT ck_senaryo_parametreleri_aralik CHECK (min_deger <= varsayilan AND varsayilan <= max_deger AND adim > 0)
-) ENGINE=InnoDB COMMENT='Karar barı kaydırıcılarının tanımı';
+) ENGINE=InnoDB COMMENT='What-if kaydırıcılarının tanımı';
 
 CREATE TABLE model_varsayimlari (
   id        SMALLINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -503,7 +503,7 @@ INSERT INTO `roller` (`id`, `kod`, `ad`) VALUES
   (2, 'analist', 'Analist');
 INSERT INTO `yetkiler` (`id`, `kod`, `ad`) VALUES
   (1, 'panel_goruntule', 'Karar destek panelini görüntüleme'),
-  (2, 'senaryo_kaydet', 'Karar barından senaryo kaydetme'),
+  (2, 'senaryo_kaydet', 'What-if bölümünden senaryo kaydetme'),
   (3, 'senaryo_sil_kendi', 'Kendi kaydettiği senaryoyu silme'),
   (4, 'senaryo_sil_tumu', 'Tüm kullanıcıların senaryolarını silme');
 INSERT INTO `rol_yetkileri` (`rol_id`, `yetki_id`) VALUES
@@ -515,8 +515,8 @@ INSERT INTO `rol_yetkileri` (`rol_id`, `yetki_id`) VALUES
   (2, 2),
   (2, 3);
 INSERT INTO `yoneticiler` (`kullanici_adi`, `ad_soyad`, `sifre_hash`, `rol_id`) VALUES
-  ('admin', 'Pazarlama Direktörü', '$2b$10$GcIsqVZpQozPyqvdjMJqiuMdTo3WbrHHzcwSyxutil3/yB3w3t3TC', 1),
-  ('analist', 'Pazarlama Analisti', '$2b$10$VrkFV8Dt09Olh9q09qVN2eqzcLbT9XkmA.z2wjOtzyWbzWKxSfN02', 2);
+  ('admin', 'Pazarlama Direktörü', '$2b$10$8KG4h1hxHA45dFGOcCuR2.wAV8XeVPW9HDvJWBScZySl87Zov.QYK', 1),
+  ('analist', 'Pazarlama Analisti', '$2b$10$/U4ztbnSiyoT2f7UEMDdLupaoA.w/.vv.uWci/xkmaOoNiZGrCjJ.', 2);
 
 -- B. Referans
 INSERT INTO `aylar` (`no`, `ad`, `kisa_ad`, `ceyrek`) VALUES
@@ -656,7 +656,7 @@ INSERT INTO `veri_setleri` (`id`, `kod`, `ad`, `tablo_adi`, `aciklama`) VALUES
   (10, 'il_satici', 'Satıcı ve üretim', 'il_satici_uretim', 'Satıcı sayısı (bölge payları resmi) ve faaliyet illerine göre ihracat'),
   (11, 'kategori', 'Kategoriler', 'kategoriler', 'Kategori hacmi, iade, komisyon ve büyüme'),
   (12, 'kategori_sezon', 'Kategori sezon katsayıları', 'kategori_sezon', 'Her kategorinin aylık talep katsayısı (1,00 = yıllık ortalama)'),
-  (13, 'senaryo_modeli', 'Senaryo modeli', 'model_varsayimlari', 'Karar barı kaydırıcıları, piyasa senaryoları ve model sabitleri');
+  (13, 'senaryo_modeli', 'Senaryo modeli', 'model_varsayimlari', 'What-if kaydırıcıları, piyasa senaryoları ve model sabitleri');
 INSERT INTO `veri_seti_kaynaklari` (`veri_seti_id`, `kaynak_id`) VALUES
   (1, 6),
   (1, 12),
