@@ -50,7 +50,7 @@ Ekranların %80'i yukarıdaki veri, harita ve grafiklerdir. Her karar ekranını
 
 ### Gereksinimler
 - Node.js 18 veya üzeri
-- **MySQL 8.0 veya üzeri** (MySQL Server, MySQL Workbench, XAMPP / WAMP içindeki MySQL de olur). MySQL 8.0.46 üzerinde test edildi; MariaDB 10.5+ ile de çalışır.
+- **MySQL 8.0 veya üzeri** (MySQL Server, MySQL Workbench, XAMPP / WAMP içindeki MySQL de olur). MySQL 8.0.16 veya üzeri gerekir (CHECK kısıtları); MySQL 8.0.46 üzerinde test edildi. MariaDB 10.5+ ile de çalışır.
 
 ### 1) Veritabanını oluşturun
 `database/trendyol_kds.sql` dosyası veritabanını, tabloları, görünümleri (view) ve tüm verileri oluşturur.
@@ -102,26 +102,30 @@ Panel ham verinin yanında yalnızca aşağıdaki açık formüllerle türetilen
 
 ## Veritabanı (`database/trendyol_kds.sql`)
 
-15 tablo ve 4 görünüm (view):
+Normalize edilmiş (3NF) MySQL 8 şeması: **32 tablo** (9'u ara / bağlantı tablosu), **15 görünüm (view)**, **2 tetikleyici**, adlandırılmış birincil/yabancı anahtar, tekil, indeks ve CHECK kısıtları. Ayrıntılı veri sözlüğü ve ER diyagramı: **[docs/veritabani.md](docs/veritabani.md)**.
 
-| Tablo / görünüm | İçerik |
+| Grup | Tablolar (* = ara tablo) |
 |---|---|
-| `yoneticiler` | Giriş yapabilen yöneticiler (bcrypt şifre) |
-| `bolgeler`, `iller` | 7 bölge (bölgede en çok satan ürünle), 81 il, TÜİK nüfusu |
-| `il_gostergeler` | İl bazında pazar payı, hacim, büyüme, teslim süresi, kargo maliyeti, Gel-Al, satıcı sayısı, ihracat |
-| `yillik_eticaret` | 2019-2025 e-ticaret hacmi ve büyüme |
-| `aylik_talep_endeksi` | BKM aylık reel kartlı ödeme endeksi, e-ticaretin aylık ticaret payı |
-| `odeme_yontemleri` | Ödeme yöntemlerinin payı |
-| `kampanya_donemleri` | Efsane Kasım, Ramazan, bayramlar, sezon geçişleri |
-| `kategoriler`, `kategori_sezon` | Kategori hacmi, iade, komisyon, büyüme; aylık sezon katsayıları |
-| `kaynaklar` | Veri kaynakları |
-| `piyasa_senaryolari` | Kötümser / Baz / İyimser piyasa varsayımları |
-| `senaryo_parametreleri` | Karar barı kaydırıcılarının tanımı (ad, birim, aralık, varsayılan) |
-| `model_varsayimlari` | Tahmin modelindeki sabitler (tahmin) |
-| `senaryolar` | Yöneticilerin kaydettiği senaryolar (parametreler JSON kolonunda) |
-| `v_il_ozet`, `v_bolge_ozet`, `v_kategori_matris`, `v_senaryolar` | İl özeti, bölge özeti, kategori net katkısı, kayıtlı senaryolar + kaydeden |
+| A. Kullanıcı ve yetki | `roller`, `yetkiler`, `rol_yetkileri`*, `yoneticiler`, `giris_kayitlari` |
+| B. Referans | `aylar`, `bolgeler`, `iller`, `karar_sorulari`, `kaynaklar`, `veri_setleri`, `veri_seti_kaynaklari`*, `karar_sorusu_veri_setleri`* |
+| C. Pazar ve talep | `yillik_eticaret`, `aylik_talep_endeksi`, `odeme_yontemleri`, `odeme_yontemi_paylari`*, `kampanya_turleri`, `kampanya_donemleri` |
+| D. İl göstergeleri | `il_eticaret`, `il_lojistik`, `teslimat_nokta_turleri`, `il_teslimat_noktalari`*, `il_satici_uretim` |
+| E. Kategori | `kategoriler`, `kategori_sezon`*, `bolge_kategori_tercihleri`* |
+| F. Senaryo (6 / 12 ay) | `piyasa_senaryolari`, `senaryo_parametreleri`, `model_varsayimlari`, `senaryolar`, `senaryo_parametre_degerleri`* |
 
-`il_gostergeler` ve `kategoriler` tablolarındaki **`veri_turu`** kolonu değerin kaynakta doğrudan yayımlanıp (`resmi`) yayımlanmadığını (`tahmin`) gösterir.
+| Görünüm | Ne gösterir |
+|---|---|
+| `v_il_ozet` | İl karnesi: talep, hacim, kişi başı harcama, lojistik, Gel-Al, satıcı, ihracat (panelin ana kaynağı) |
+| `v_bolge_ozet`, `v_sehir_grubu_ozet` | 7 bölgenin ve büyükşehir / Anadolu gruplarının özeti (S1) |
+| `v_aylik_talep`, `v_odeme_yontemleri`, `v_kampanya_takvimi` | Aylık talep, ödeme payları, kampanya takvimi ve o ay sezonu güçlü kategori (S2) |
+| `v_lojistik_il` | Teslim süresi, Türkiye ortalamasından fark, Gel-Al yoğunluğu (S3) |
+| `v_satici_uretim` | Üretim payı / satıcı payı oranı (S4) |
+| `v_kategori_matris`, `v_kategori_sezon` | Kategori net katkısı ve aylık sezon katsayıları (S5) |
+| `v_senaryolar`, `v_senaryo_parametre_degerleri` | Kayıtlı senaryolar (parametreler JSON olarak) ve varsayılandan sapmaları |
+| `v_yoneticiler` | Rol, yetkiler, son giriş, hatalı deneme, senaryo sayısı |
+| `v_veri_kaynak_haritasi`, `v_veri_turu_ozet` | Karar sorusu → tablo → kaynak eşlemesi; resmi / tahmin kayıt sayıları |
+
+Hacim, kişi başı harcama, paylar ve oranlar gibi **türetilebilen değerler tabloda tutulmaz**, görünümlerde hesaplanır. **`veri_turu`** kolonları değerin kaynakta doğrudan yayımlanıp (`resmi`) yayımlanmadığını (`tahmin`) gösterir.
 
 ## API uçları
 Tümü oturum gerektirir.
@@ -140,7 +144,7 @@ Tümü oturum gerektirir.
 | GET | `/api/senaryo/tanim` | Karar barı kaydırıcıları, piyasa senaryoları, model varsayımları |
 | POST | `/api/senaryo/hesapla` | `{ soru, parametreler }` için 6 / 12 ay tahmini (Kötümser / Baz / İyimser) |
 | GET / POST | `/api/senaryolar` | Kayıtlı senaryoları listeler (`?soru=S1`) / yeni senaryo kaydeder |
-| DELETE | `/api/senaryolar/:id` | Senaryoyu siler (kaydeden veya direktör) |
+| DELETE | `/api/senaryolar/:id` | Senaryoyu siler (yetki: kaydeden kişi veya `senaryo_sil_tumu` yetkili direktör) |
 
 ## Proje yapısı
 ```
@@ -160,6 +164,7 @@ trendyol_kds/
 │   ├── js/senaryo.js          # Karar barı ve senaryo karşılaştırma ekranı
 │   ├── js/harita.js           # SVG Türkiye haritası
 │   └── data/turkiye-iller.geojson
+├── docs/veritabani.md         # Veri sözlüğü, ER diyagramı, örnek sorgular
 └── database/
     ├── trendyol_kds.sql       # Şema + veriler (içe aktarılacak dosya)
     └── seed/                  # SQL dosyasını üreten betik (npm run sql); senaryo_tanimlari.js

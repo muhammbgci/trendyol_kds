@@ -25,17 +25,25 @@ router.post('/giris', async (req, res, next) => {
     if (!kullaniciAdi || !sifre) return res.status(400).json({ hata: 'Kullanıcı adı ve şifre zorunludur.' });
     if (engelliMi(req.ip)) return res.status(429).json({ hata: 'Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.' });
 
-    const [rows] = await db.query('SELECT id, kullanici_adi, ad_soyad, sifre_hash, rol FROM yoneticiler WHERE kullanici_adi = ?', [kullaniciAdi]);
+    const [rows] = await db.query(
+      `SELECT y.id, y.kullanici_adi, y.ad_soyad, y.sifre_hash, r.kod AS rol,
+              (SELECT GROUP_CONCAT(t.kod) FROM rol_yetkileri ry JOIN yetkiler t ON t.id = ry.yetki_id WHERE ry.rol_id = y.rol_id) AS yetkiler
+       FROM yoneticiler y JOIN roller r ON r.id = y.rol_id
+       WHERE y.kullanici_adi = ? AND y.aktif = 1`, [kullaniciAdi]);
     const yonetici = rows[0];
-    if (!yonetici || !(await bcrypt.compare(sifre, yonetici.sifre_hash))) {
+    const basarili = !!yonetici && (await bcrypt.compare(sifre, yonetici.sifre_hash));
+    // Denetim izi: her deneme giris_kayitlari tablosuna yazılır
+    await db.query('INSERT INTO giris_kayitlari (yonetici_id, kullanici_adi, basarili, ip_adresi) VALUES (?, ?, ?, ?)',
+      [yonetici ? yonetici.id : null, String(kullaniciAdi).slice(0, 50), basarili, String(req.ip || '').slice(0, 45) || null]);
+    if (!basarili) {
       hataliDeneme(req.ip);
       return res.status(401).json({ hata: 'Kullanıcı adı veya şifre hatalı.' });
     }
     denemeler.delete(req.ip);
-    await db.query('UPDATE yoneticiler SET son_giris = NOW() WHERE id = ?', [yonetici.id]);
     req.session.regenerate((err) => {
       if (err) return next(err);
-      req.session.yonetici = { id: yonetici.id, kullaniciAdi: yonetici.kullanici_adi, adSoyad: yonetici.ad_soyad, rol: yonetici.rol };
+      req.session.yonetici = { id: yonetici.id, kullaniciAdi: yonetici.kullanici_adi, adSoyad: yonetici.ad_soyad, rol: yonetici.rol,
+        yetkiler: (yonetici.yetkiler || '').split(',').filter(Boolean) };
       res.json({ basarili: true, yonetici: req.session.yonetici });
     });
   } catch (e) { next(e); }
