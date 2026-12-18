@@ -61,6 +61,8 @@ const toplam = (d, f = (x) => x) => d.reduce((a, x) => a + f(x), 0);
 const yuvarla = (v, b = 2) => (Number.isFinite(v) ? Math.round(v * 10 ** b) / 10 ** b : null);
 const ufukla = (aylik, f) => UFUKLAR.map((H) => toplam(aylik.slice(0, H), f));
 const sonAy = (aylik, f) => UFUKLAR.map((H) => f(aylik[H - 1]));
+// Göstergelerin 12 aylık seyri: her ayın kendi değeri (aylık tutar ya da o ay sonundaki durum)
+const seyir = (aylik, fonksiyonlar) => Object.fromEntries(Object.entries(fonksiyonlar).map(([k, f]) => [k, aylik.map(f)]));
 const nominalBuyume = (p, ps) => ((1 + p.enflasyon / 100) * (1 + ps.reel_buyume / 100) - 1) * 100;
 // 2026 ortalama seviyesine göre büyüme çarpanı: t. ay, 2026'nın ortasından (t + 5,5) ay sonradır
 const buyumeCarpani = (g, t) => (1 + g / 100) ** ((t + 5.5) / 12);
@@ -141,6 +143,11 @@ function s1(p, ps, v, V, aylar) {
       butce,
     },
     aylik: aylik.map((x) => ({ etiket: x.etiket, buyuksehir_ek: x.buyuksehir_ek, anadolu_ek: x.anadolu_ek })),
+    seyir: seyir(aylik, {
+      ek_satis: (x) => x.buyuksehir_ek + x.anadolu_ek,
+      roas: (x) => (x.butce ? (x.buyuksehir_ek + x.anadolu_ek) / x.butce : 0),
+      anadolu_ek_payi: (x) => (x.buyuksehir_ek + x.anadolu_ek ? (x.anadolu_ek / (x.buyuksehir_ek + x.anadolu_ek)) * 100 : 0),
+    }),
   };
 }
 
@@ -197,6 +204,7 @@ function s2(p, ps, v, V, aylar) {
       indirim_maliyeti: ufukla(aylik, (x) => x.maliyet), toplam_hacim: ufukla(aylik, (x) => x.hacim),
     },
     aylik: aylik.map((x) => ({ etiket: x.etiket, kampanya_ek: x.kampanya_ek, bnpl_ek: x.bnpl_ek, maliyet: x.maliyet, net: x.net, kapsama: x.kapsama, donemler: x.donemler })),
+    seyir: seyir(aylik, { kampanya_ek: (x) => x.kampanya_ek + x.bnpl_ek, indirim_maliyeti: (x) => x.maliyet, net_etki: (x) => x.net }),
     ek: { ort_net_katki: netKatki },
   };
 }
@@ -250,6 +258,7 @@ function s3(p, ps, v, V, aylar) {
       yatirim: sonAy(aylik, (x) => x.yatirim),
     },
     aylik: aylik.map(({ bolge, ...x }) => x),
+    seyir: seyir(aylik, { tr_teslim: (x) => x.teslim, uzun_teslim_il: (x) => x.uzun, yatirim: (x) => x.yatirim }),
     ek: {
       bugun: { teslim: bugun.teslim, yavas: bugun.yavas, uzun: bugun.uzun, kargo: bugun.kargo, gelal: bugun.gelal },
       express_iller: il.filter((i) => express.has(i.plaka)).map((i) => i.ad),
@@ -301,6 +310,7 @@ function s4(p, ps, v, V, aylar) {
       hedef_satici_payi: sonAy(aylik, (x) => x.hedef_pay),
     },
     aylik,
+    seyir: seyir(aylik, { ek_satici: (x) => x.tesvik_satici, ek_satis: (x) => x.ek_satis, net_komisyon: (x) => x.net }),
     ek: { hedef_iller: hedef.sort((a, b) => b.uretim / b.satici - a.uretim / a.satici).map((i) => ({ ad: i.ad, oran: yuvarla(i.uretim / i.satici, 2), satici: i.satici_sayisi })),
       mevcut_satici: mevcut, bugun_pay: (mevcut / tSat) * 100 },
   };
@@ -342,6 +352,11 @@ function s5(p, ps, v, V, aylar) {
       toplam_katki: [toplam(ozet, (k) => k.katki6), toplam(ozet, (k) => k.katki12)],
     },
     aylik: aylar.map((a, t) => ({ etiket: a.etiket, hacim: sec.seri[t] })),
+    seyir: {
+      kategori_hacim: sec.seri,
+      kategori_katki: sec.seri.map((h) => (h * V.trendyol_payi / 100) * sec.katki / 100),
+      pay_degisim: aylar.map((a, t) => (sec.seri[t] / toplam(liste, (k) => k.seri[t])) * 100 - bugunPay),
+    },
     ek: { kategori: sec.ad, kategoriler: ozet, zirve: [secOz.zirve6, secOz.zirve12] },
   };
 }
@@ -372,7 +387,7 @@ function hesapla(soru, gelen, veri, bugun = new Date()) {
   const ilk = aylar[0], son = aylar[11], alti = aylar[5];
   return {
     soru, parametreler: p, metrikler: METRIKLER[soru],
-    donem: { bas: `${AY_UZUN[ilk.ay]} ${ilk.yil}`, alti: `${AY_UZUN[alti.ay]} ${alti.yil}`, son: `${AY_UZUN[son.ay]} ${son.yil}` },
+    donem: { bas: `${AY_UZUN[ilk.ay]} ${ilk.yil}`, alti: `${AY_UZUN[alti.ay]} ${alti.yil}`, son: `${AY_UZUN[son.ay]} ${son.yil}`, aylar: aylar.map((a) => a.etiket) },
     sonuclar,
   };
 }

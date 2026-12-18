@@ -156,8 +156,11 @@ router.get('/senaryolar', sar(async (req, res) => {
   const ben = req.session.yonetici;
   res.json(satirlar.map((s) => {
     const h = senaryo.hesapla(s.soru, jsonOku(s.parametreler), v);
+    // 12 aylık seyir: senaryonun ve varsayılan değerlerin (S5'te aynı kategorinin) ay ay değerleri
+    const vs = senaryo.hesapla(s.soru, h.parametreler.kategori_id ? { kategori_id: h.parametreler.kategori_id } : {}, v);
     return { ...s, parametreler: h.parametreler, metrikler: h.metrikler,
       sonuc: h.sonuclar[s.piyasa_kodu]?.metrikler, aralik: { kotumser: h.sonuclar.kotumser?.metrikler, iyimser: h.sonuclar.iyimser?.metrikler },
+      aylar: h.donem.aylar, seyir: h.sonuclar[s.piyasa_kodu]?.seyir, varsayilan_seyir: vs.sonuclar[s.piyasa_kodu]?.seyir,
       silinebilir: silebilir(ben, s) };
   }));
 }));

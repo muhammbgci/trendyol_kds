@@ -42,7 +42,7 @@ Ekranların %80'i yukarıdaki veri, harita ve grafiklerdir. Her karar ekranını
 | S5 Kategori & Stok | Kategori, büyüme sapması, iade değişimi | Kategori satış hacmi, platforma net katkı, pazar payı değişimi |
 
 - **Senaryo olarak kaydet:** Karar barındaki ayar adıyla kaydedilir (`senaryolar` tablosu).
-- **Senaryo Karşılaştırma ekranı:** Kayıtlı senaryoların 6 ay ve 12 ay sonuçları çubuk grafikte ve tabloda yan yana gösterilir; "Ekranda aç" ile senaryo ilgili karar barına yüklenir. Senaryoyu kaydeden kişi veya direktör silebilir.
+- **Senaryo Karşılaştırma ekranı:** Kayıtlı senaryoların 6 ay ve 12 ay sonuçları çubuk grafikte ve tabloda yan yana gösterilir; seçilen senaryonun 12 aylık seyri ay ay çubuk grafikte (varsayılan değerlerle birlikte) izlenir; "Ekranda aç" ile senaryo ilgili karar barına yüklenir. Senaryoyu kaydeden kişi veya direktör silebilir.
 - **Varsayımlar:** Tahminler Baz piyasa senaryosuyla hesaplanır: reel büyüme %10, enflasyon %24,1 (TCMB Piyasa Katılımcıları Anketi, Aralık 2026, 12 ay sonrası TÜFE beklentisi). Kötümser / İyimser senaryolar ve tüm model sabitleri (ROAS, esneklik, kurulum maliyetleri vb.) `piyasa_senaryolari` ve `model_varsayimlari` tablolarındadır; tümü tahmindir.
 - **Kararı yönetici verir:** Karar barı bir seçeneği önermez ve "en iyi" değeri işaretlemez.
 

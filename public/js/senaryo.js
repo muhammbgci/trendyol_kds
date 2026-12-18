@@ -136,7 +136,7 @@ async function kararBari(hedef, soru) {
 // SENARYO KARŞILAŞTIRMA EKRANI
 // =====================================================================
 const kararBarlari = {}, bekleyenYukleme = {};
-let karsilastirmaSoru = 'S1', karsilastirmaMetrik = {};
+let karsilastirmaSoru = 'S1', karsilastirmaMetrik = {}, seyirSecili = {};
 const SORU_AD = { S1: 'Reklam Bütçesi', S2: 'Kampanya & Ödeme', S3: 'Lojistik & Gel-Al', S4: 'Satıcı & Komisyon', S5: 'Kategori & Stok' };
 const SORU_SAYFA = { S1: 'butce', S2: 'kampanya', S3: 'lojistik', S4: 'satici', S5: 'kategori' };
 async function istek(yol, yontem, govde) {
@@ -185,6 +185,7 @@ async function karsilastirmaYenile() {
         tooltip: { callbacks: { title: (c) => liste[c[0].dataIndex].ad, label: (c) => `${c.dataset.label}: ${mFmt(m, c.raw)}` } } },
       scales: { y: { grid: { display: false } }, x: { ticks: { callback: (v) => fmt(v, 0) } } } },
   });
+  seyirCiz(soru, liste, m);
   tabloCiz('#karsTablo', [
     { ad: 'Senaryo', f: (s) => `<b class="kb-ad">${kacis(s.ad)}</b><br><small>${kacis(s.olusturan)} · ${kacis(s.tarih)}</small>` },
     { ad: 'Kaydırıcılar', f: (s) => `<small class="kb-ozet">${parametreOzeti(soru, s.parametreler)}</small>` },
@@ -205,4 +206,49 @@ async function karsilastirmaYenile() {
   }));
   $('#karsGit').onclick = () => bolumAc(SORU_SAYFA[soru]);
   $('#karsGit').textContent = `${SORU_AD[soru]} ekranına git →`;
+}
+
+// ---------------------------------------------------------------------
+// Seçili senaryonun 12 aylık seyri (ay ay çubuk grafik)
+//   Gri: varsayılan değerler · turuncu: senaryo. Panel bir senaryoyu önermez.
+// ---------------------------------------------------------------------
+const DURUM_METRIK = ['tr_teslim', 'uzun_teslim_il', 'yatirim'];
+const ORAN_METRIK = ['roas', 'anadolu_ek_payi', 'pay_degisim'];
+function seyirCiz(soru, liste, m) {
+  const kart = $('#karsSeyirKart');
+  kart.hidden = !liste.length;
+  if (!liste.length) { grafikler.gKarsSeyir?.destroy(); delete grafikler.gKarsSeyir; return; }
+  if (!liste.some((s) => s.id === seyirSecili[soru])) seyirSecili[soru] = liste[0].id;
+  const s = liste.find((x) => x.id === seyirSecili[soru]);
+  const durumMu = DURUM_METRIK.includes(m.anahtar);
+  const isaret = ISARETLI.includes(m.anahtar);
+  const sen = s.seyir?.[m.anahtar] || [], vars = s.varsayilan_seyir?.[m.anahtar] || [];
+
+  $('#karsSeyirBaslik').textContent = `“${s.ad}” · 12 aylık seyir`;
+  $('#karsSeyirAlt').textContent = `${m.ad} · ${durumMu ? 'her ayın sonundaki durum' : 'her ayın kendi değeri'} · ${s.aylar[0]} – ${s.aylar[11]} · gri: varsayılan değerler, turuncu: senaryo`;
+  $('#karsSeyirSec').innerHTML = liste.map((x) => `<button data-seyir="${x.id}" class="${x.id === s.id ? 'aktif' : ''}">${kacis(x.ad.length > 28 ? x.ad.slice(0, 27) + '…' : x.ad)}</button>`).join('');
+  document.querySelectorAll('[data-seyir]').forEach((b) => b.addEventListener('click', () => { seyirSecili[soru] = Number(b.dataset.seyir); seyirCiz(soru, liste, m); }));
+
+  const sifirsiz = m.anahtar === 'tr_teslim';
+  grafik('gKarsSeyir', {
+    type: 'bar',
+    data: { labels: s.aylar, datasets: [
+      { label: 'Varsayılan değerler', data: vars, backgroundColor: R.gri, ...cubuk, maxBarThickness: 22 },
+      { label: s.ad, data: sen, backgroundColor: R.tur, ...cubuk, maxBarThickness: 22 },
+    ] },
+    options: { layout: { padding: { top: 18 } },
+      plugins: { legend: { position: 'top', align: 'start' },
+        degerEtiketi: { goster: true, yalnizca: 1, metin: (v) => fmt(v, m.ondalik > 1 ? 1 : m.ondalik) },
+        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${mFmt(m, c.raw, isaret)}` } } },
+      scales: { x: { grid: { display: false } }, y: { beginAtZero: !sifirsiz, ticks: { callback: (v) => fmt(v, sifirsiz || m.ondalik > 1 ? 1 : 0) } } } },
+  });
+
+  // Grafiğin altındaki üç kısa bilgi (yalnızca okuma; değerlendirme yönetici tarafından yapılır)
+  const enYuksek = sen.reduce((e, v, i) => (v > sen[e] ? i : e), 0), enDusuk = sen.reduce((e, v, i) => (v < sen[e] ? i : e), 0);
+  kpiCiz('#karsSeyirOzet', [
+    { etiket: durumMu ? '12. ay sonu' : ORAN_METRIK.includes(m.anahtar) ? '12 ay geneli' : '12 ay toplamı', deger: mFmt(m, s.sonuc[m.anahtar][1], isaret), metin: true,
+      not: 'Senaryo tablosundaki 12 ay değeri', vurgu: true },
+    { etiket: 'En yüksek ay', deger: s.aylar[enYuksek], metin: true, not: mFmt(m, sen[enYuksek], isaret) },
+    { etiket: 'En düşük ay', deger: s.aylar[enDusuk], metin: true, not: mFmt(m, sen[enDusuk], isaret) },
+  ]);
 }
