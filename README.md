@@ -18,12 +18,11 @@ Panel, proje formundaki **5 karar sorusuna** göre kurulmuştur. Sistem öneri �
 4. **Veri tablosu** ve ek grafikler (dağılım, halka, radar vb.)
 
 **2 · Karar Destek · What-if (şunu değiştirirsek ne olur?)**
-1. **Nasıl çalışır?** şeridi: 3 adımda ne yapıldığı
-2. **Varsayımları değiştirin:** 2-3 kaydırıcı, piyasa durumu (Kötümser / Baz / İyimser), hızlı denemeler (örnek değerler)
-3. **3 sonuç kartı:** 6 ay ve 12 ay değeri, varsayılana göre fark, piyasa aralığı
-4. **"Ne değişti?"** cümlesi: sunumda okunabilecek sade özet
-5. **4 grafik:** 12 aylık seyir (çizgi), piyasa iyi ya da kötü giderse (çubuk), duyarlılık eğrisi (kaydırıcı değiştikçe sonuç), ekrana özel ayrıntı
-6. **Modelin varsayımları** tablosu (şeffaflık)
+1. **Varsayımları değiştirin:** 2-3 kaydırıcı, piyasa durumu (Kötümser / Baz / İyimser), hızlı denemeler (örnek değerler)
+2. **3 sonuç kartı:** 6 ay ve 12 ay değeri, varsayılana göre fark, piyasa aralığı
+3. **"Ne değişti?"** cümlesi: sunumda okunabilecek sade özet
+4. **4 grafik:** 12 aylık seyir (çizgi), piyasa iyi ya da kötü giderse (çubuk), duyarlılık eğrisi (kaydırıcı değiştikçe sonuç), ekrana özel ayrıntı
+5. **Modelin varsayımları** tablosu (şeffaflık)
 
 | # | Karar sorusu | Bilgi Sistemi grafikleri | What-if kaydırıcıları | What-if sonuçları (6 / 12 ay) |
 |---|---|---|---|---|

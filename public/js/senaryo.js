@@ -30,14 +30,6 @@ const eksenFmt = (v) => fmt(v, Number.isInteger(v) ? 0 : Math.abs(v) < 1 ? 2 : M
 const PIYASA_AD = { kotumser: 'Kötümser', baz: 'Baz', iyimser: 'İyimser' };
 const PIYASA_RENK = { kotumser: '#8b90a3', baz: '#f27a1a', iyimser: '#257de0' };
 
-// Her ekranda "Nasıl okunur?" adımları (sunumda okunabilecek sade cümleler)
-const WI_ANLATIM = {
-  S1: ['Aylık reklam bütçesini ve bunun ne kadarının Anadolu’ya gideceğini değiştirin.', 'Model, reklamın etkisinin Anadolu’da daha geç oturduğunu ve bütçe arttıkça getirinin azaldığını hesaba katar.', 'Ek satış, 1 ₺ reklamın getirdiği satış ve ek satışın Anadolu payı 6. ve 12. ayda nasıl değişiyor, karşılaştırın.'],
-  S2: ['Kampanya indirimini, indirimin ne kadarını platformun üstleneceğini ve BNPL (alışveriş kredisi) payını değiştirin.', 'Model, takvimdeki Efsane Kasım, Ramazan, bayram ve özel günleri ay ay işler.', 'Ek satış, platformun indirim maliyeti ve ikisinin farkı olan net etki 6. ve 12. ayda nasıl değişiyor, karşılaştırın.'],
-  S3: ['Açılacak Gel-Al noktası, akıllı dolap ve Express ağına eklenecek il sayısını değiştirin.', 'Model, yatırımların 12 ayda eşit hızla devreye girdiğini ve teslim süresi uzun illere öncelik verildiğini varsayar.', 'Teslim süresi, 55 saati aşan il sayısı ve kurulum yatırımı 6. ve 12. ayda nasıl değişiyor, karşılaştırın.'],
-  S4: ['Hedef illerdeki komisyon indirimini, teşvik süresini ve hangi illerin hedef sayılacağını değiştirin.', 'Model, üretimine göre satıcısı eksik illerde bu açığın teşvikle her ay biraz kapandığını varsayar.', 'Gelen yeni satıcı, onların ek satışı ve komisyondan vazgeçilen gelir sonrası net etki 6. ve 12. ayda nasıl değişiyor, karşılaştırın.'],
-  S5: ['İncelenecek kategoriyi seçin; büyümesinin ve iade oranının beklenenden farklı olması durumunu deneyin.', 'Model, kategorinin sezon katsayılarını ve pazar büyümesini ay ay işler.', 'Kategorinin satış hacmi, platforma net katkısı ve pazar payı 6. ve 12. ayda nasıl değişiyor, karşılaştırın.'],
-};
 // Hızlı denemeler: örnek değerler (öneri değildir). Diğer kaydırıcılar varsayılana döner.
 const HIZLI = {
   S1: [['Anadolu payı %20', { anadolu_payi: 20 }], ['Anadolu payı %60', { anadolu_payi: 60 }], ['Bütçe 2 katı (1.600 mn ₺)', { aylik_butce: 1600 }], ['Bütçe yarıya (400 mn ₺)', { aylik_butce: 400 }]],
@@ -93,8 +85,6 @@ async function kararBari(hedef, soru) {
 
   const varsayimlar = t.varsayimlar.filter((v) => v.soru === soru || v.soru === 'ORTAK');
   kutu.innerHTML = `
-  <div class="wi-nasil">${WI_ANLATIM[soru].map((c, i) => `<div><span>${i + 1}</span><p>${c}</p></div>`).join('')}
-    <div class="karar"><span>✓</span><p><b>Kararı yönetici verir.</b> Panel bir seçeneği önermez, sonuçları yan yana gösterir.</p></div></div>
   <div class="wi-duzen">
     <div class="kart wi-kontrol">
       <h3>Varsayımları değiştirin</h3>

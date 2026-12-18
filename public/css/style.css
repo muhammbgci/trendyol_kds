@@ -310,13 +310,6 @@ tbody tr:hover { background: #fafbfd; }
 .wi-kart .veri b small { font-weight: 500; color: var(--metin-3); font-size: 11px; }
 .wi-kart { border-top: 4px solid var(--wi); }
 
-/* What-if: nasıl çalışır şeridi */
-.wi-nasil { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, .9fr); gap: 10px; }
-.wi-nasil > div { display: flex; gap: 10px; align-items: flex-start; background: var(--wi-acik); border-radius: 12px; padding: 11px 13px; }
-.wi-nasil span { flex: none; width: 24px; height: 24px; border-radius: 7px; background: var(--wi); color: #fff; font-weight: 800; font-size: 12px; display: grid; place-items: center; }
-.wi-nasil p { margin: 0; font-size: 12.5px; color: var(--metin); }
-.wi-nasil .karar { background: #e6f7f1; } .wi-nasil .karar span { background: var(--yesil); }
-
 /* What-if: kontrol paneli + sonuçlar */
 .wi-duzen { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 18px; align-items: start; }
 .wi-kontrol { border-top: 4px solid var(--wi); position: sticky; top: 12px; }
@@ -360,10 +353,10 @@ tbody tr:hover { background: #fafbfd; }
 
 @media (max-width: 1200px) {
   .wi-duzen { grid-template-columns: 1fr; } .wi-kontrol { position: static; }
-  .wi-nasil, .nasil-adimlar { grid-template-columns: 1fr 1fr; }
+  .nasil-adimlar { grid-template-columns: 1fr 1fr; }
   .wi-grafikler.izgara.k3 { grid-template-columns: 1fr; }
 }
-@media (max-width: 860px) { .akis { grid-template-columns: 1fr; } .wi-nasil, .nasil-adimlar { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .akis { grid-template-columns: 1fr; } .nasil-adimlar { grid-template-columns: 1fr; } }
 .iki-kucuk { display: flex; gap: 14px; margin-top: 2px; }
 .iki-kucuk > span { display: flex; flex-direction: column; color: var(--metin); font-weight: 700; font-size: 14px; }
 .iki-kucuk > span:last-child { color: var(--turuncu-koyu); }
