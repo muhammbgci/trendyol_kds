@@ -258,3 +258,4 @@ tbody tr:hover { background: #fafbfd; }
 @media (max-width: 1200px) { .kb-duzen { grid-template-columns: 240px 1fr; } .kb-grafik { grid-column: 1 / -1; } .kb-grafik .grafik-kutu { height: 240px; } }
 @media (max-width: 860px) { .kb-duzen { grid-template-columns: 1fr; } }
 #karsTablo th { white-space: normal; min-width: 90px; }
+.seyir-ozet { margin-top: 18px; }
