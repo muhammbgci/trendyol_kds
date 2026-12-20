@@ -99,15 +99,9 @@ const genelGostergeler = [
 ];
 
 // Trendyol 2025 ilk yarı: bölgelere göre en çok satan ürün (Karar, Trendyol verisi)
-// [ürün, ilişkili kategori]
 const bolgeFavori = {
-  'Marmara': ['Elbise', 'Giyim, Ayakkabı & Aksesuar'],
-  'Ege': ['Elbise', 'Giyim, Ayakkabı & Aksesuar'],
-  'İç Anadolu': ['Telefon kılıfı', 'Elektronik'],
-  'Doğu Anadolu': ['Telefon kılıfı', 'Elektronik'],
-  'Karadeniz': ['Çorap', 'Giyim, Ayakkabı & Aksesuar'],
-  'Akdeniz': ['Parfüm', 'Kozmetik & Kişisel Bakım'],
-  'Güneydoğu Anadolu': ['Parfüm', 'Kozmetik & Kişisel Bakım'],
+  'Marmara': 'Elbise', 'Ege': 'Elbise', 'İç Anadolu': 'Telefon kılıfı', 'Doğu Anadolu': 'Telefon kılıfı',
+  'Karadeniz': 'Çorap', 'Akdeniz': 'Parfüm', 'Güneydoğu Anadolu': 'Parfüm',
 };
 
 // Trendyol satıcılarının bölgesel dağılımı (Sosyoekonomik Etki Raporu 2025): Marmara %50, İç Anadolu %15, Ege %13
@@ -135,35 +129,6 @@ const bkmReelEndeks = {
 const aylikEticaretPayi2025 = [22.4, 21.4, 21.8, 22.4, 19.3, 17.2, 17.3, 17.9, 17.2, 17.8, 22.4, 17.6];
 // BKM Aralık 2025 basın bülteni: internetten kartlı ödeme 760.4 milyar TL (+%46)
 const aralik2025InternetKart = 760.4;
-
-// Kategoriler. hacim: ETBİS 2025 (milyar TL) varsa resmi; yoksa TAHMİN.
-// ticaret_payi: kategorinin genel ticaret içindeki e-ticaret payı (ETBİS 2025)
-// iade: iptal/iade oranı % (ETBİS 2025 Grafik 13)
-// komisyon / büyüme: TAHMİN (pazar yeri ortalamaları; kamuya açık resmi veri yok)
-const kategoriler = [
-  // ad, hacim, hacimResmi, ticaretPayi, iade, iadeResmi, komisyon, buyume, renk
-  ['Giyim, Ayakkabı & Aksesuar', 428.70, true, 25.4, 21.6, true, 21.0, 46.0],
-  ['Elektronik', 304.34, true, 38.6, 12.0, true, 8.0, 44.0],
-  ['Kozmetik & Kişisel Bakım', 118.0, false, null, 6.5, false, 16.5, 63.0],
-  ['Ev & Yaşam / Mobilya', 176.0, false, null, 9.0, false, 17.0, 57.0],
-  ['Beyaz Eşya', 142.0, false, 35.3, 7.2, true, 9.5, 41.0],
-  ['Spor & Outdoor', 68.0, false, 35.7, 11.4, true, 18.0, 55.0],
-  ['Süpermarket & Gıda', 210.0, false, 5.0, 3.0, false, 9.0, 56.0],
-  ['Anne & Bebek', 46.0, false, null, 8.0, false, 15.0, 50.0],
-];
-
-// Kategori sezon katsayıları (TAHMİN): her ayın yıllık ortalamaya oranı.
-// BKM aylık endeks profili + kategori sezon bilgisi (bahar/sonbahar sezon geçişi, Ramazan, Efsane Kasım, okula dönüş).
-const kategoriSezon = {
-  'Giyim, Ayakkabı & Aksesuar': [0.82,0.80,1.08,1.12,1.05,0.92,0.88,0.90,1.10,1.12,1.25,0.96],
-  'Elektronik':                 [0.86,0.82,0.92,0.94,0.96,0.95,0.94,0.98,1.02,1.00,1.45,1.16],
-  'Kozmetik & Kişisel Bakım':   [0.90,0.98,1.12,1.02,1.08,0.95,0.92,0.90,0.95,0.98,1.18,1.02],
-  'Ev & Yaşam / Mobilya':       [0.88,0.86,1.06,1.08,1.04,0.98,0.94,1.02,1.10,1.00,1.12,0.92],
-  'Beyaz Eşya':                 [0.84,0.82,0.98,0.96,1.04,1.10,1.06,0.98,0.94,0.96,1.36,0.96],
-  'Spor & Outdoor':             [0.86,0.84,0.96,1.08,1.18,1.20,1.06,0.98,1.00,0.92,1.04,0.88],
-  'Süpermarket & Gıda':         [0.96,0.94,1.14,1.02,0.98,1.00,0.98,0.98,0.98,1.00,1.04,0.98],
-  'Anne & Bebek':               [0.94,0.92,0.98,1.00,1.02,0.98,0.98,1.00,1.04,1.02,1.16,0.96],
-};
 
 // Kampanya dönemleri (gerçek tarihler; 2027 tarihleri dini takvime göre yaklaşık)
 const kampanyalar = [
@@ -193,10 +158,9 @@ const kaynaklar = [
   ['Trendyol 2025 Sosyoekonomik Etki Raporu (DHA)', 'https://www.dha.com.tr/ekonomi/trendyol-2025-sosyoekonomik-etki-raporu-yayimlandi-2906547', 'Satıcı sayısı, bölgesel satıcı dağılımı'],
   ['Trendyol Gel-Al 81 ilde 10 bin nokta (DHA, Nisan 2026)', 'https://www.dha.com.tr/kurumsal/trendyol-gel-al-noktalarini-81-ilde-10-bin-noktaya-ulastirdigini-duyurdu-2863350', 'Gel-Al ve akıllı dolap sayıları'],
   ['Trendyol 2025 ilk yarı il bazlı satış dağılımı (Karar)', 'https://www.karar.com/ekonomi-haberleri/e-ticaret-patlamasi-hangi-sehirde-en-cok-hangi-urunler-satildi-1978204', 'Bölgesel ürün tercihleri'],
-  ['Dünya Gazetesi - Türkiye\'nin e-ticaret haritası', 'https://www.dunya.com/ekonomi/turkiyenin-e-ticaret-haritasi-aciklandi-kadin-ve-erkek-tercihleri-bambaska-haberi-824986', 'Cinsiyet ve kategori tercihleri'],
   ['Türkiye il sınırları GeoJSON (cihadturhan/tr-geojson)', 'https://github.com/cihadturhan/tr-geojson', 'Harita'],
 ];
 
 module.exports = { bolgeFavori, iller, koordinat, aliciIlPayi, saticiIlPayi, ihracatEkim2025, ihracatEkim2025Diger,
   ihracatEkim2025Toplam, yillikHacim, genelGostergeler, trendyolSaticiBolge, odemeYontemleri, kartTurleri,
-  bkmEndeks, bkmReelEndeks, aylikEticaretPayi2025, aralik2025InternetKart, kategoriler, kategoriSezon, kampanyalar, kaynaklar };
+  bkmEndeks, bkmReelEndeks, aylikEticaretPayi2025, aralik2025InternetKart, kampanyalar, kaynaklar };

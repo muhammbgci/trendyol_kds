@@ -8,42 +8,25 @@ const sar = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 
 // ---- Veritabanı okuma yardımcıları ----
 const iller = async () => (await db.query('SELECT * FROM v_il_ozet ORDER BY plaka'))[0];
-async function kategoriVerisi() {
-  const [[kategoriler], [sezonSatir]] = await Promise.all([
-    db.query('SELECT * FROM v_kategori_matris ORDER BY id'),
-    db.query('SELECT kategori_id, ay, katsayi FROM kategori_sezon ORDER BY kategori_id, ay'),
-  ]);
-  const sezon = kategoriler.map((k) => ({ id: k.id, ad: k.ad, aylar: sezonSatir.filter((s) => s.kategori_id === k.id).map((s) => s.katsayi) }));
-  return { kategoriler, sezon };
-}
 async function kampanya() {
-  const [{ sezon }, [[kampanyalar], [endeks], [odeme]]] = await Promise.all([
-    kategoriVerisi(),
-    Promise.all([
-      db.query("SELECT ad, tur_kodu AS tur, DATE_FORMAT(baslangic, '%Y-%m-%d') AS baslangic, DATE_FORMAT(bitis, '%Y-%m-%d') AS bitis, aciklama FROM kampanya_donemleri ORDER BY baslangic"),
-      db.query('SELECT yil, ay, bkm_reel_endeks, eticaret_payi FROM aylik_talep_endeksi ORDER BY yil, ay'),
-      db.query('SELECT ad, pay FROM v_odeme_yontemleri ORDER BY pay DESC'),
-    ]),
+  const [[kampanyalar], [endeks], [odeme]] = await Promise.all([
+    db.query("SELECT ad, tur_kodu AS tur, DATE_FORMAT(baslangic, '%Y-%m-%d') AS baslangic, DATE_FORMAT(bitis, '%Y-%m-%d') AS bitis, aciklama FROM kampanya_donemleri ORDER BY baslangic"),
+    db.query('SELECT yil, ay, bkm_reel_endeks, eticaret_payi FROM aylik_talep_endeksi ORDER BY yil, ay'),
+    db.query('SELECT ad, pay FROM v_odeme_yontemleri ORDER BY pay DESC'),
   ]);
-  return kds.kampanyaTakvimi(kampanyalar, sezon, endeks, odeme);
-}
-async function kategori() {
-  const { kategoriler, sezon } = await kategoriVerisi();
-  const gelecekAy = ((new Date().getMonth() + 1) % 12) + 1;
-  return { ...kds.kategoriGorunumu(kategoriler, sezon, gelecekAy, 6), sezon };
+  return kds.kampanyaTakvimi(kampanyalar, endeks, odeme);
 }
 const fmt = (v, b = 1) => Number(v).toLocaleString('tr-TR', { minimumFractionDigits: b, maximumFractionDigits: b });
-const kisa = (ad) => ad.split(/[,/]/)[0].trim();
 
 router.get('/ben', (req, res) => res.json(req.session.yonetici));
 
 // Genel bakış: temel göstergeler + her soru için öne çıkan veriler (yorum ve karar yöneticiye aittir)
 router.get('/ozet', sar(async (req, res) => {
-  const [il, [yillik], [bolgeler], kp, kt] = await Promise.all([
+  const [il, [yillik], [bolgeler], kp] = await Promise.all([
     iller(),
     db.query('SELECT yil, hacim_milyar_tl, buyume_orani FROM yillik_eticaret ORDER BY yil'),
     db.query('SELECT * FROM v_bolge_ozet ORDER BY hacim_milyar_tl DESC'),
-    kampanya(), kategori(),
+    kampanya(),
   ]);
   const son = yillik[yillik.length - 1];
   const p = kds.bolgeselPazar(il), l = kds.lojistikGorunumu(il), s = kds.saticiUretim(il);
@@ -67,9 +50,6 @@ router.get('/ozet', sar(async (req, res) => {
       { soru: 'S4', sayfa: 'satici', baslik: 'Satıcı & komisyon', veriler: [
         ['Marmara satıcı payı', `%${fmt(s.ozet.marmara_payi)}`], ['Üretimi satıcısının 1,5 katından büyük il', `${s.ozet.acik_il}`],
         ['En büyük fark', `${s.ozet.en_yuksek.ad} (${fmt(s.ozet.en_yuksek.oran)}×)`]] },
-      { soru: 'S5', sayfa: 'kategori', baslik: 'Kategori & stok', veriler: [
-        ['En büyük kategori', kisa(kt.ozet.buyuk.ad)], ['En hızlı büyüyen', `${kisa(kt.ozet.hizli.ad)} · %${fmt(kt.ozet.hizli.buyume_orani)}`],
-        ['En yüksek net katkı', `${kisa(kt.ozet.karli.ad)} · %${fmt(kt.ozet.karli.net_katki)}`]] },
     ],
   });
 }));
@@ -78,7 +58,6 @@ router.get('/pazar', sar(async (req, res) => res.json(kds.bolgeselPazar(await il
 router.get('/kampanya', sar(async (req, res) => res.json(await kampanya())));                       // S2
 router.get('/lojistik', sar(async (req, res) => res.json(kds.lojistikGorunumu(await iller()))));   // S3
 router.get('/satici', sar(async (req, res) => res.json(kds.saticiUretim(await iller()))));         // S4
-router.get('/kategori', sar(async (req, res) => res.json(await kategori())));                       // S5
 
 // Haritada tıklanan ilin verileri ve Türkiye geneliyle kıyası
 router.get('/il/:plaka', sar(async (req, res) => {
@@ -107,22 +86,22 @@ router.get('/il/:plaka', sar(async (req, res) => {
 let senaryoOnbellek = null;
 async function senaryoVerisi() {
   if (senaryoOnbellek && Date.now() - senaryoOnbellek.zaman < 60000) return senaryoOnbellek.veri;
-  const [il, { kategoriler, sezon }, kp, [[yillik], [piyasalar], [tanimlar], [varsayimlar], [kampanyalar]]] = await Promise.all([
-    iller(), kategoriVerisi(), kampanya(),
+  const [il, kp, [[yillik], [piyasalar], [tanimlar], [varsayimlar], [kampanyalar]]] = await Promise.all([
+    iller(), kampanya(),
     Promise.all([
       db.query('SELECT yil, hacim_milyar_tl FROM yillik_eticaret ORDER BY yil'),
       db.query('SELECT * FROM piyasa_senaryolari ORDER BY sira'),
-      db.query(`SELECT id, soru_kodu AS soru, anahtar, ad, birim, tip, min_deger, max_deger, adim, varsayilan, aciklama
+      db.query(`SELECT id, soru_kodu AS soru, anahtar, ad, birim, olcek, min_deger, max_deger, adim, varsayilan, aciklama
                 FROM senaryo_parametreleri ORDER BY id`),
       db.query('SELECT soru_kodu AS soru, anahtar, deger, birim, aciklama FROM model_varsayimlari ORDER BY soru_kodu, anahtar'),
       db.query("SELECT ad, tur_kodu AS tur, DATE_FORMAT(baslangic, '%Y-%m-%d') AS baslangic, DATE_FORMAT(bitis, '%Y-%m-%d') AS bitis FROM kampanya_donemleri"),
     ]),
   ]);
-  const veri = { iller: il, kategoriler, sezon, mevsim: kp.mevsim, kampanyalar, yillik, piyasalar, tanimlar, varsayimlar };
+  const veri = { iller: il, mevsim: kp.mevsim, kampanyalar, yillik, piyasalar, tanimlar, varsayimlar };
   senaryoOnbellek = { zaman: Date.now(), veri };
   return veri;
 }
-const SORULAR = ['S1', 'S2', 'S3', 'S4', 'S5'];
+const SORULAR = ['S1', 'S2', 'S3', 'S4'];
 // Silme yetkisi rol_yetkileri tablosundan gelir (girişte oturuma yazılır)
 const yetkili = (ben, kod) => (ben.yetkiler || []).includes(kod);
 const silebilir = (ben, s) => yetkili(ben, 'senaryo_sil_tumu') || (s.olusturan_id === ben.id && yetkili(ben, 'senaryo_sil_kendi'));
@@ -133,22 +112,27 @@ router.get('/senaryo/tanim', sar(async (req, res) => {
   const v = await senaryoVerisi();
   res.json({
     piyasalar: v.piyasalar, parametreler: v.tanimlar, varsayimlar: v.varsayimlar, metrikler: senaryo.METRIKLER,
-    kategoriler: v.kategoriler.map((k) => ({ id: k.id, ad: k.ad })),
+    // Bölge bazlı sorular (S3, S4) ve seçilebilecek bölgeler / iller
+    bolgesel: senaryo.BOLGESEL_SORULAR,
+    bolgeler: senaryo.bolgeler(v).map((b) => ({ kod: b.kod, ad: b.ad,
+      iller: b.iller.map((i) => ({ kod: 'I' + i.plaka, ad: i.ad })).sort((x, y) => x.ad.localeCompare(y.ad, 'tr')) })),
   });
 }));
 
 // Kaydırıcı değerleriyle 6 / 12 aylık tahmini hesaplar (üç piyasa senaryosunda)
+// kapsam: 'TR' | 'B<bolge_id>' | 'I<plaka>' (bölge ve il yalnızca S3 ve S4'te)
 router.post('/senaryo/hesapla', sar(async (req, res) => {
-  const { soru, parametreler } = req.body || {};
+  const { soru, parametreler, kapsam } = req.body || {};
   if (!SORULAR.includes(soru)) return res.status(400).json({ hata: 'Geçersiz soru.' });
-  res.json(senaryo.hesapla(soru, parametreler || {}, await senaryoVerisi()));
+  try { res.json(senaryo.hesapla(soru, parametreler || {}, await senaryoVerisi(), kapsam)); }
+  catch (e) { if (e.durum) return res.status(e.durum).json({ hata: e.message }); throw e; }
 }));
 
 // Duyarlılık: bir kaydırıcının tüm aralığında 6 / 12 ay sonuçları (diğer kaydırıcılar sabit)
 router.post('/senaryo/duyarlilik', sar(async (req, res) => {
-  const { soru, parametreler, anahtar, piyasa } = req.body || {};
+  const { soru, parametreler, anahtar, piyasa, kapsam } = req.body || {};
   if (!SORULAR.includes(soru)) return res.status(400).json({ hata: 'Geçersiz soru.' });
-  try { res.json(senaryo.duyarlilik(soru, parametreler || {}, anahtar, await senaryoVerisi(), piyasa)); }
+  try { res.json(senaryo.duyarlilik(soru, parametreler || {}, anahtar, await senaryoVerisi(), piyasa, kapsam)); }
   catch (e) { if (e.durum) return res.status(e.durum).json({ hata: e.message }); throw e; }
 }));
 
@@ -160,16 +144,16 @@ router.get('/senaryolar', sar(async (req, res) => {
   const soru = req.query.soru;
   if (soru && !SORULAR.includes(soru)) return res.status(400).json({ hata: 'Geçersiz soru.' });
   const [satirlar] = await db.query(
-    `SELECT id, soru, ad, piyasa_kodu, piyasa_adi, parametreler, aciklama, olusturan_id, olusturan,
+    `SELECT id, soru, ad, piyasa_kodu, piyasa_adi, parametreler, aciklama, kapsam_kodu, kapsam_adi, olusturan_id, olusturan,
             DATE_FORMAT(olusturma_tarihi, '%Y-%m-%d %H:%i') AS tarih
      FROM v_senaryolar ${soru ? 'WHERE soru = ?' : ''} ORDER BY soru, id`, soru ? [soru] : []);
   const v = await senaryoVerisi();
   const ben = req.session.yonetici;
   res.json(satirlar.map((s) => {
-    const h = senaryo.hesapla(s.soru, jsonOku(s.parametreler), v);
-    // 12 aylık seyir: senaryonun ve varsayılan değerlerin (S5'te aynı kategorinin) ay ay değerleri
-    const vs = senaryo.hesapla(s.soru, h.parametreler.kategori_id ? { kategori_id: h.parametreler.kategori_id } : {}, v);
-    return { ...s, parametreler: h.parametreler, metrikler: h.metrikler,
+    const h = senaryo.hesapla(s.soru, jsonOku(s.parametreler), v, s.kapsam_kodu, false);
+    // 12 aylık seyir: senaryonun ve aynı kapsamın varsayılan değerlerinin ay ay değerleri
+    const vs = senaryo.hesapla(s.soru, {}, v, s.kapsam_kodu, false);
+    return { ...s, parametreler: h.parametreler, metrikler: h.metrikler, kapsam_turu: h.kapsam.tur, tanimlar: h.tanimlar,
       sonuc: h.sonuclar[s.piyasa_kodu]?.metrikler, aralik: { kotumser: h.sonuclar.kotumser?.metrikler, iyimser: h.sonuclar.iyimser?.metrikler },
       aylar: h.donem.aylar, seyir: h.sonuclar[s.piyasa_kodu]?.seyir, varsayilan_seyir: vs.sonuclar[s.piyasa_kodu]?.seyir,
       silinebilir: silebilir(ben, s) };
@@ -177,20 +161,22 @@ router.get('/senaryolar', sar(async (req, res) => {
 }));
 
 router.post('/senaryolar', sar(async (req, res) => {
-  const { soru, ad, piyasa_kodu: pk = 'baz', parametreler, aciklama } = req.body || {};
+  const { soru, ad, piyasa_kodu: pk = 'baz', parametreler, aciklama, kapsam: kapsamKodu } = req.body || {};
   if (!yetkili(req.session.yonetici, 'senaryo_kaydet')) return res.status(403).json({ hata: 'Senaryo kaydetme yetkiniz yok.' });
   if (!SORULAR.includes(soru)) return res.status(400).json({ hata: 'Geçersiz soru.' });
   const temizAd = String(ad || '').trim().slice(0, 80);
   if (!temizAd) return res.status(400).json({ hata: 'Senaryoya bir ad verin.' });
   const v = await senaryoVerisi();
   if (!v.piyasalar.some((x) => x.kod === pk)) return res.status(400).json({ hata: 'Geçersiz piyasa senaryosu.' });
-  const p = senaryo.parametreleriHazirla(soru, parametreler || {}, v.tanimlar);
+  let p, kapsam;
+  try { ({ p, kapsam } = senaryo.hazirlik(soru, parametreler || {}, v, kapsamKodu)); }
+  catch (e) { if (e.durum) return res.status(e.durum).json({ hata: e.message }); throw e; }
   // Senaryo başlığı ve kaydırıcı değerleri (ara tablo) tek işlemde yazılır
   const baglanti = await db.getConnection();
   try {
     await baglanti.beginTransaction();
-    const [r] = await baglanti.query('INSERT INTO senaryolar (soru_kodu, ad, piyasa_kodu, aciklama, olusturan_id) VALUES (?, ?, ?, ?, ?)',
-      [soru, temizAd, pk, String(aciklama || '').trim().slice(0, 255) || null, req.session.yonetici.id]);
+    const [r] = await baglanti.query('INSERT INTO senaryolar (soru_kodu, ad, piyasa_kodu, bolge_id, plaka, aciklama, olusturan_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [soru, temizAd, pk, kapsam.tur === 'bolge' ? kapsam.bolge_id : null, kapsam.tur === 'il' ? kapsam.plaka : null, String(aciklama || '').trim().slice(0, 255) || null, req.session.yonetici.id]);
     const degerler = v.tanimlar.filter((d) => d.anahtar in p && (d.soru === soru || d.soru === 'ORTAK')).map((d) => [r.insertId, d.id, p[d.anahtar]]);
     if (degerler.length) await baglanti.query('INSERT INTO senaryo_parametre_degerleri (senaryo_id, parametre_id, deger) VALUES ?', [degerler]);
     await baglanti.commit();

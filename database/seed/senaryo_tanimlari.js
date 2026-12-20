@@ -26,30 +26,28 @@ const piyasaSenaryolari = [
   ['iyimser', 'İyimser', 3, 16, 1.15, 6.0, 22, 1.3, '2025 temposu korunur: reel büyüme %16 (2025 gerçekleşmesi), talep ve satıcı katılımı güçlü.'],
 ];
 
-// Kaydırıcılar. soru: ORTAK (tüm ekranlar) veya S1-S5 / tip: aralik | kategori
-// [soru, anahtar, ad, birim, tip, min, max, adım, varsayılan, açıklama]
+// Kaydırıcılar. soru: ORTAK (tüm ekranlar) veya S1-S4
+//   olcek: oran   = her bölgede aynı anlamı taşıyan değer (%, puan, ay)
+//          mutlak = adet / tutar; bölge seçilince aralığı ve varsayılanı bölgenin büyüklüğüne göre ölçeklenir
+// [soru, anahtar, ad, birim, olcek, min, max, adım, varsayılan, açıklama]
 const parametreler = [
-  ['ORTAK', 'enflasyon', 'Yıllık enflasyon (TÜFE) varsayımı', '%', 'aralik', 10, 45, 0.5, 24.1,
+  ['ORTAK', 'enflasyon', 'Yıllık enflasyon (TÜFE) varsayımı', '%', 'oran', 10, 45, 0.5, 24.1,
     'TCMB Piyasa Katılımcıları Anketi Aralık 2026: 12 ay sonrası TÜFE beklentisi %24,11. Nominal büyüme = (1 + enflasyon) × (1 + reel büyüme) − 1.'],
 
-  ['S1', 'aylik_butce', 'Aylık reklam bütçesi', 'mn ₺', 'aralik', 100, 3000, 50, 800, 'Dijital reklam bütçesinin aylık toplamı.'],
-  ['S1', 'anadolu_payi', "Bütçenin Anadolu'ya (78 il) ayrılan payı", '%', 'aralik', 0, 100, 5, 40, 'Kalanı İstanbul, Ankara ve İzmir için kullanılır.'],
+  ['S1', 'aylik_butce', 'Aylık reklam bütçesi', 'mn ₺', 'mutlak', 100, 3000, 50, 800, 'Dijital reklam bütçesinin aylık toplamı.'],
+  ['S1', 'anadolu_payi', "Bütçenin Anadolu'ya (78 il) ayrılan payı", '%', 'oran', 0, 100, 5, 40, 'Kalanı İstanbul, Ankara ve İzmir için kullanılır.'],
 
-  ['S2', 'indirim_orani', 'Kampanya dönemi ortalama indirim', '%', 'aralik', 0, 40, 1, 15, 'Efsane Kasım, Ramazan, bayram ve özel günlerde kampanyalı ürünlerdeki ortalama indirim.'],
-  ['S2', 'platform_katkisi', 'İndirimin platformca karşılanan kısmı', '%', 'aralik', 0, 100, 5, 30, 'Kalan kısmı satıcı karşılar.'],
-  ['S2', 'bnpl_payi', 'Alışveriş kredisi / BNPL ödeme payı', '%', 'aralik', 2, 20, 0.5, 4.8, "Bugün 'Diğer (cüzdan, BNPL vb.)' payı %4,8 (ETBİS 2025)."],
+  ['S2', 'indirim_orani', 'Kampanya dönemi ortalama indirim', '%', 'oran', 0, 40, 1, 15, 'Efsane Kasım, Ramazan, bayram ve özel günlerde kampanyalı ürünlerdeki ortalama indirim.'],
+  ['S2', 'platform_katkisi', 'İndirimin platformca karşılanan kısmı', '%', 'oran', 0, 100, 5, 30, 'Kalan kısmı satıcı karşılar.'],
+  ['S2', 'bnpl_payi', 'Alışveriş kredisi / BNPL ödeme payı', '%', 'oran', 2, 20, 0.5, 4.8, "Bugün 'Diğer (cüzdan, BNPL vb.)' payı %4,8 (ETBİS 2025)."],
 
-  ['S3', 'yeni_gelal', 'Yeni Gel-Al noktası', 'adet', 'aralik', 0, 6000, 250, 1500, 'Bugün 10.000 nokta. Noktalar 12 ayda eşit hızla açılır; nüfusu ve teslim süresi yüksek illere daha çok nokta düşer.'],
-  ['S3', 'yeni_dolap', 'Yeni akıllı teslimat dolabı', 'adet', 'aralik', 0, 1500, 50, 300, 'Bugün 26 ilde 1.800 dolap. Bir dolap 2 Gel-Al noktası kapasitesinde sayılır.'],
-  ['S3', 'express_il', 'Trendyol Express ağına eklenen il', 'il', 'aralik', 0, 30, 1, 5, 'Teslim süresi en uzun illerden başlayarak ağa eklenen il sayısı.'],
+  ['S3', 'yeni_gelal', 'Yeni Gel-Al noktası', 'adet', 'mutlak', 0, 6000, 250, 1500, 'Bugün 10.000 nokta. Noktalar 12 ayda eşit hızla açılır; nüfusu ve teslim süresi yüksek illere daha çok nokta düşer.'],
+  ['S3', 'yeni_dolap', 'Yeni akıllı teslimat dolabı', 'adet', 'mutlak', 0, 1500, 50, 300, 'Bugün 26 ilde 1.800 dolap. Bir dolap 2 Gel-Al noktası kapasitesinde sayılır.'],
+  ['S3', 'express_il', 'Trendyol Express ağına eklenen il', 'il', 'mutlak', 0, 30, 1, 5, 'Teslim süresi en uzun illerden başlayarak ağa eklenen il sayısı.'],
 
-  ['S4', 'komisyon_indirimi', 'Hedef illerde komisyon indirimi', 'puan', 'aralik', 0, 10, 0.5, 3, 'Teşvik süresince hedef illerdeki tüm satıcılara uygulanır.'],
-  ['S4', 'tesvik_suresi', 'Teşvik süresi', 'ay', 'aralik', 3, 12, 1, 6, 'İndirimin uygulandığı ay sayısı.'],
-  ['S4', 'oran_esigi', 'Hedef il eşiği (üretim payı / satıcı payı)', '×', 'aralik', 1, 3, 0.1, 1.5, 'Bu oranın üzerindeki iller hedef kabul edilir (üretim payı %0,5 ve üzeri).'],
-
-  ['S5', 'kategori_id', 'İncelenen kategori', '', 'kategori', 1, 8, 1, 3, 'Aşağıdaki iki varsayım yalnızca bu kategoriye uygulanır.'],
-  ['S5', 'buyume_sapmasi', 'Kategori büyümesinde sapma', 'puan', 'aralik', -20, 20, 1, 0, 'Kategorinin beklenen yıllık büyümesine eklenen / çıkarılan puan.'],
-  ['S5', 'iade_degisimi', 'İade oranında değişim', 'puan', 'aralik', -5, 5, 0.5, 0, 'Örneğin beden rehberi veya ürün videosu ile iadenin azalması.'],
+  ['S4', 'komisyon_indirimi', 'Hedef illerde komisyon indirimi', 'puan', 'oran', 0, 10, 0.5, 3, 'Teşvik süresince hedef illerdeki tüm satıcılara uygulanır.'],
+  ['S4', 'tesvik_suresi', 'Teşvik süresi', 'ay', 'oran', 3, 12, 1, 6, 'İndirimin uygulandığı ay sayısı.'],
+  ['S4', 'oran_esigi', 'Hedef il eşiği (üretim payı / satıcı payı)', '×', 'oran', 1, 3, 0.1, 1.5, 'Bu oranın üzerindeki iller hedef kabul edilir (üretim payı %0,5 ve üzeri).'],
 ];
 
 // Model sabitleri: [soru, anahtar, değer, birim, açıklama]  (tümü TAHMİN / varsayım)
@@ -64,6 +62,7 @@ const modelVarsayimlari = [
   ['S2', 'esneklik', 1.5, '×', '1 puan indirimin kampanyalı ürünlerde yarattığı talep artışı (%).'],
   ['S2', 'katilim', 35, '%', 'Kampanya günlerinde satışların kampanyalı ürünlerden gelen kısmı.'],
   ['S2', 'bnpl_etkisi', 0.4, '%', 'BNPL ödeme payındaki her 1 puan artışın toplam satışa etkisi.'],
+  ['S2', 'net_komisyon', 12.42, '%', 'Ek satıştan platforma kalan ortalama komisyon (iadeler düşüldükten sonra).'],
   ['S3', 'gelal_tavan', 40, '%', 'Gel-Al ve dolapla teslim alınan siparişlerin ulaşabileceği en yüksek pay.'],
   ['S3', 'teslim_etkisi', 35, '%', "Gel-Al'a kayan siparişlerde teslim süresindeki kısalma."],
   ['S3', 'maliyet_etkisi', 30, '%', "Gel-Al'a kayan siparişlerde kargo maliyetindeki düşüş."],
@@ -78,7 +77,8 @@ const modelVarsayimlari = [
   ['S4', 'edinme_maliyeti', 15, 'bin ₺', 'Teşvikle gelen satıcı başına kazanım maliyeti (eğitim, hesap yöneticisi, reklam kredisi).'],
 ];
 
-// Örnek kayıtlı senaryolar (admin): [soru, ad, piyasa, parametreler, açıklama]
+// Örnek kayıtlı senaryolar (admin): [soru, ad, piyasa, parametreler, açıklama, bölge adı / plaka (yoksa Türkiye geneli)]
+// Bölge ve il kapsamı yalnızca S3 ve S4'te kullanılır; bu senaryolarda tüm kaydırıcı değerleri açıkça yazılır.
 const ornekSenaryolar = [
   ['S1', "Bütçenin %60'ı Anadolu'ya", 'baz', { aylik_butce: 800, anadolu_payi: 60 }, 'Aylık 800 mn ₺'],
   ['S1', "Bütçenin %25'i Anadolu'ya", 'baz', { aylik_butce: 800, anadolu_payi: 25 }, 'Aylık 800 mn ₺'],
@@ -88,8 +88,10 @@ const ornekSenaryolar = [
   ['S3', '1.000 nokta + 600 dolap + 10 Express ili', 'baz', { yeni_gelal: 1000, yeni_dolap: 600, express_il: 10 }, ''],
   ['S4', '3 puan indirim, 6 ay', 'baz', { komisyon_indirimi: 3, tesvik_suresi: 6, oran_esigi: 1.5 }, ''],
   ['S4', '5 puan indirim, 12 ay', 'baz', { komisyon_indirimi: 5, tesvik_suresi: 12, oran_esigi: 1.5 }, ''],
-  ['S5', 'Kozmetik büyümesi +10 puan', 'baz', { kategori_id: 3, buyume_sapmasi: 10, iade_degisimi: 0 }, ''],
-  ['S5', 'Giyimde iade 4 puan azalır', 'baz', { kategori_id: 1, buyume_sapmasi: 0, iade_degisimi: -4 }, ''],
+  ['S3', 'Doğu Anadolu: 14 ilin tümü Express ağına', 'baz', { yeni_gelal: 0, yeni_dolap: 0, express_il: 14 }, '', 'Doğu Anadolu'],
+  ['S3', 'Güneydoğu Anadolu: 500 Gel-Al noktası', 'baz', { yeni_gelal: 500, yeni_dolap: 0, express_il: 0 }, '', 'Güneydoğu Anadolu'],
+  ['S4', 'Karadeniz: 5 puan indirim, 12 ay', 'baz', { komisyon_indirimi: 5, tesvik_suresi: 12, oran_esigi: 1.5 }, '', 'Karadeniz'],
+  ['S4', 'Akdeniz: 5 puan indirim, 12 ay', 'baz', { komisyon_indirimi: 5, tesvik_suresi: 12, oran_esigi: 1.5 }, '', 'Akdeniz'],
 ];
 
 const ekKaynaklar = [

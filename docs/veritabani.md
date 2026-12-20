@@ -2,14 +2,14 @@
 
 `database/trendyol_kds.sql` · MySQL 8.0.16+ (MariaDB 10.5+) · `utf8mb4_turkish_ci` · InnoDB
 
-Şema `database/seed/olustur.js` ile üretilir (`npm run sql`). **32 tablo** (9'u ara tablo), **15 görünüm**, **2 tetikleyici**.
+Şema `database/seed/olustur.js` ile üretilir (`npm run sql`). **30 tablo** (6'sı ara tablo), **13 görünüm**, **2 tetikleyici**.
 
 ## Tasarım kuralları
 
 | Kural | Uygulama |
 |---|---|
 | Normalizasyon | 3NF. Hacim, kişi başı harcama, paylar ve oranlar tabloda tutulmaz, görünümlerde hesaplanır. Tekrarlanan metinler (rol, kampanya türü, ay adı, karar sorusu) referans tablolarına taşındı. |
-| Çoka-çok ilişkiler | Her biri kendi ara tablosunda, bileşik birincil anahtarla: `rol_yetkileri`, `veri_seti_kaynaklari`, `karar_sorusu_veri_setleri`, `odeme_yontemi_paylari`, `il_teslimat_noktalari`, `kategori_sezon`, `bolge_kategori_tercihleri`, `senaryo_parametre_degerleri` |
+| Çoka-çok ilişkiler | Her biri kendi ara tablosunda, bileşik birincil anahtarla: `rol_yetkileri`, `veri_seti_kaynaklari`, `karar_sorusu_veri_setleri`, `odeme_yontemi_paylari`, `il_teslimat_noktalari`, `senaryo_parametre_degerleri` |
 | Adlandırma | Tablolar çoğul, kolonlar `snake_case`. Yabancı anahtar `<tekil>_id` / `<tekil>_kodu`. Kısıtlar `pk_`, `fk_`, `uq_`, `ix_`, `ck_`, tetikleyiciler `trg_`, görünümler `v_` önekiyle |
 | Bütünlük | Tüm ilişkiler adlandırılmış FOREIGN KEY. Silme kuralları bilinçli seçildi: ara tablolar `CASCADE`, iş kayıtları `RESTRICT` (ör. senaryosu olan yönetici silinemez, `aktif = 0` yapılır), giriş kaydı `SET NULL` |
 | Doğrulama | CHECK kısıtları (plaka 1-81, ay 1-12, pay 0-100, `bitis >= baslangic`, `min <= varsayilan <= max`) ve senaryo parametresini denetleyen tetikleyiciler |
@@ -34,10 +34,7 @@ erDiagram
   iller ||--o{ il_teslimat_noktalari : ""
   teslimat_nokta_turleri ||--o{ il_teslimat_noktalari : ""
 
-  bolgeler ||--o{ bolge_kategori_tercihleri : ""
-  kategoriler ||--o{ bolge_kategori_tercihleri : ""
-  kategoriler ||--o{ kategori_sezon : ""
-  aylar ||--o{ kategori_sezon : ""
+  bolgeler ||--o{ bolge_urun_tercihleri : ""
   aylar ||--o{ aylik_talep_endeksi : ""
 
   odeme_yontemleri ||--o{ odeme_yontemi_paylari : ""
@@ -48,6 +45,8 @@ erDiagram
   karar_sorulari ||--o{ model_varsayimlari : ""
   karar_sorulari ||--o{ senaryolar : ""
   piyasa_senaryolari ||--o{ senaryolar : ""
+  bolgeler ||--o{ senaryolar : "bölge senaryosu"
+  iller ||--o{ senaryolar : "il senaryosu"
   senaryolar ||--o{ senaryo_parametre_degerleri : ""
   senaryo_parametreleri ||--o{ senaryo_parametre_degerleri : ""
 
@@ -74,8 +73,8 @@ erDiagram
 | `aylar` | `no` (1-12) | Ay adı, kısa ad, çeyrek |
 | `bolgeler` | `id`, uq `ad` | 7 coğrafi bölge |
 | `iller` | `plaka` (1-81), fk `bolge_id` | Nüfus (TÜİK 2023), büyükşehir, enlem/boylam |
-| `karar_sorulari` | `kod` | ORTAK, S1-S5: başlık, soru metni, paneldeki ekran |
-| `kaynaklar` | `id`, uq `kod` | 13 veri kaynağı ve URL |
+| `karar_sorulari` | `kod` | ORTAK, S1-S4: başlık, soru metni, paneldeki ekran |
+| `kaynaklar` | `id`, uq `kod` | 12 veri kaynağı ve URL |
 | `veri_setleri` | `id`, uq `kod` | Veri sözlüğü: hangi tablo ne içerir |
 | `veri_seti_kaynaklari` * | (`veri_seti_id`, `kaynak_id`) | Veri seti hangi kaynaklardan beslenir |
 | `karar_sorusu_veri_setleri` * | (`soru_kodu`, `veri_seti_id`) | Karar sorusu hangi veri setleriyle desteklenir |
@@ -98,21 +97,15 @@ erDiagram
 | `teslimat_nokta_turleri` | `id`, uq `kod` | Gel-Al noktası, akıllı dolap |
 | `il_teslimat_noktalari` * | (`plaka`, `nokta_turu_id`) | İldeki nokta sayısı |
 | `il_satici_uretim` | (`plaka`, `yil`) | Satıcı sayısı, ihracat (`ihracat_veri_turu`) |
+| `bolge_urun_tercihleri` | (`bolge_id`, `sira`) | Bölgede en çok satan ürün (haritadaki il kartı) |
 
-### E. Kategori
-| Tablo | Anahtar | Açıklama |
-|---|---|---|
-| `kategoriler` | `id`, uq `ad` | Hacim, iade, komisyon, büyüme, e-ticaret payı; hacim ve iade için ayrı `veri_turu` |
-| `kategori_sezon` * | (`kategori_id`, `ay`) | Aylık sezon katsayısı |
-| `bolge_kategori_tercihleri` * | (`bolge_id`, `kategori_id`) | Bölgede en çok satan ürün |
-
-### F. Senaryo (What-if analizi, 6 / 12 ay)
+### E. Senaryo (What-if analizi, 6 / 12 ay)
 | Tablo | Anahtar | Açıklama |
 |---|---|---|
 | `piyasa_senaryolari` | `kod` | Kötümser / Baz / İyimser varsayımları |
-| `senaryo_parametreleri` | `id`, uq (`soru_kodu`, `anahtar`) | Kaydırıcı tanımı: birim, aralık, adım, varsayılan |
+| `senaryo_parametreleri` | `id`, uq (`soru_kodu`, `anahtar`) | Kaydırıcı tanımı: birim, aralık, adım, varsayılan. `olcek`: `oran` (her bölgede aynı) / `mutlak` (adet ya da tutar; bölgede büyüklüğe göre ölçeklenir) |
 | `model_varsayimlari` | `id`, uq (`soru_kodu`, `anahtar`) | Model sabitleri |
-| `senaryolar` | `id`, fk `soru_kodu`, `piyasa_kodu`, `olusturan_id` | Kaydedilen senaryonun başlığı |
+| `senaryolar` | `id`, fk `soru_kodu`, `piyasa_kodu`, `bolge_id`, `plaka`, `olusturan_id` | Kaydedilen senaryonun başlığı ve kapsamı. `bolge_id` ve `plaka` boşsa Türkiye geneli; bölge ya da il yalnızca S3 ve S4'te (CHECK `ck_senaryolar_kapsam`) |
 | `senaryo_parametre_degerleri` * | (`senaryo_id`, `parametre_id`) | Senaryonun her kaydırıcıdaki değeri (eski JSON kolonu yerine) |
 
 Tetikleyiciler `trg_spd_denetle_ekle` ve `trg_spd_denetle_guncelle`, değerin parametrenin aralığında olduğunu ve parametrenin senaryonun sorusuna (veya ORTAK) ait olduğunu denetler.
@@ -126,13 +119,11 @@ Tetikleyiciler `trg_spd_denetle_ekle` ve `trg_spd_denetle_guncelle`, değerin pa
 | `v_sehir_grubu_ozet` | Rapor (S1) | Büyükşehir (3 il) / Anadolu (78 il) |
 | `v_aylik_talep` | Rapor (S2) | Aylık endeks ve yıl ortalamasına oranı |
 | `v_odeme_yontemleri` | API: S2 | En güncel yılın ödeme payları |
-| `v_kampanya_takvimi` | Rapor (S2) | Süre, ay, o ay sezonu en güçlü kategori |
+| `v_kampanya_takvimi` | Rapor (S2) | Süre, başladığı ay |
 | `v_lojistik_il` | Rapor (S3) | Türkiye ortalamasından teslim farkı, Gel-Al yoğunluğu |
 | `v_satici_uretim` | Rapor (S4) | Üretim payı / satıcı payı |
-| `v_kategori_matris` | API: S5 | Net katkı, hacim payı |
-| `v_kategori_sezon` | Rapor (S5) | Kategori × ay |
-| `v_senaryolar` | API: senaryolar | Parametreler ara tablodan JSON nesnesine birleştirilir |
-| `v_senaryo_parametre_degerleri` | Rapor | Kaydırıcı değerinin varsayılandan farkı |
+| `v_senaryolar` | API: senaryolar | Kapsam (`kapsam_kodu`, `kapsam_adi`) ve ara tablodan JSON nesnesine birleştirilen parametreler |
+| `v_senaryo_parametre_degerleri` | Rapor | Kapsam ve kaydırıcı değerinin varsayılandan farkı |
 | `v_yoneticiler` | Rapor | Rol, yetkiler, son giriş, hatalı deneme, senaryo sayısı |
 | `v_veri_kaynak_haritasi` | Rapor | Karar sorusu → tablo → kaynak |
 | `v_veri_turu_ozet` | Rapor | Göstergelerde resmi / tahmin kayıt sayısı |
@@ -149,8 +140,8 @@ SELECT ad, bolge, ort_teslim_saat, teslim_farki, gelal_100bin FROM v_lojistik_il
 -- Üretimine göre platformda en az temsil edilen iller (S4)
 SELECT ad, uretim_payi, satici_payi, oran FROM v_satici_uretim WHERE uretim_payi >= 0.5 ORDER BY oran DESC;
 
--- Kasım ayında sezonu en güçlü kategoriler (S5)
-SELECT kategori, katsayi FROM v_kategori_sezon WHERE ay = 11 ORDER BY katsayi DESC;
+-- Bölge ve il bazında kayıtlı senaryolar (S3, S4)
+SELECT soru, ad, kapsam_adi, parametreler FROM v_senaryolar WHERE kapsam_kodu <> 'TR';
 
 -- S1 sorusunu hangi veriler ve kaynaklar destekliyor?
 SELECT veri_seti_adi, tablo_adi, kaynak FROM v_veri_kaynak_haritasi WHERE soru = 'S1';

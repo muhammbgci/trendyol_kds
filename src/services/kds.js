@@ -1,14 +1,13 @@
 /**
  * Trendyol KDS - Karar destek analizleri
  * ------------------------------------------------------------------
- * Bu modül KARAR VERMEZ. Her fonksiyon bir karar sorusuna (S1-S5) ait
+ * Bu modül KARAR VERMEZ. Her fonksiyon bir karar sorusuna (S1-S4) ait
  * verileri hazırlar: göstergeler, karşılaştırmalar ve sıralamalar.
  * Kararı yönetici bu verilere bakarak verir.
  */
 
 const toplam = (dizi, f = (x) => x) => dizi.reduce((a, x) => a + f(x), 0);
 const yuvarla = (v, b = 1) => Math.round(v * 10 ** b) / 10 ** b;
-const medyan = (d) => { const s = [...d].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
 const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const TR_BUYUME = 52.2;   // ETBİS 2025
 const TR_TESLIM = 42.2;   // ETBİS 2025, saat
@@ -74,7 +73,7 @@ function mevsimsellik(endeks) {
   return ham.map((h, k) => ({ ay: AYLAR[k], katsayi: yuvarla(h / ort, 3), eticaret_payi: pay[k] }));
 }
 
-function kampanyaTakvimi(kampanyalar, sezon, endeks, odeme, bugun = new Date()) {
+function kampanyaTakvimi(kampanyalar, endeks, odeme, bugun = new Date()) {
   const gun = 86400000;
   const tekrarlar = (ad) => !/ramazan|kurban|siber/i.test(ad); // dini bayramlar her yıl kayar
   const mevsim = mevsimsellik(endeks);
@@ -86,12 +85,10 @@ function kampanyaTakvimi(kampanyalar, sezon, endeks, odeme, bugun = new Date()) 
     const kalan = Math.round((bas - bugun) / gun);
     if (kalan > 365) return;
     const ay = bas.getMonth();
-    const kategori = sezon.map((s) => ({ ad: s.ad, k: s.aylar[ay] })).sort((x, y) => y.k - x.k)[0];
     takvim.push({
       ad: k.ad.replace(/\s\d{4}$/, '') + ' ' + bas.getFullYear() + (k.ad.startsWith('Yılbaşı') ? '/' + (bas.getFullYear() + 1) : ''),
       tur: k.tur, baslangic: iso(bas), bitis: iso(bit), kalan_gun: Math.max(0, kalan),
-      ay_talep_katsayisi: mevsim[ay].katsayi, sezonu_guclu_kategori: kategori.ad, kategori_katsayi: kategori.k,
-      aciklama: k.aciklama,
+      ay_talep_katsayisi: mevsim[ay].katsayi, aciklama: k.aciklama,
     });
   });
   takvim.sort((x, y) => x.baslangic.localeCompare(y.baslangic));
@@ -166,42 +163,7 @@ function saticiUretim(iller) {
   };
 }
 
-/* ================================================================== *
- * S5 - Kategoriler: talep, büyüme ve net katkı
- *   Net katkı = komisyon × (1 − iade oranı): 100 ₺ satıştan platforma kalan
- *   Sezon görünümü: önümüzdeki 6 ayın sezon katsayıları ve büyüme ile
- *   hesaplanan talep payının bugünkü paya göre değişimi.
- * ================================================================== */
-function kategoriGorunumu(kategoriler, sezon, baslangicAy, ufuk = 6) {
-  const mB = medyan(kategoriler.map((k) => k.buyume_orani)), mM = medyan(kategoriler.map((k) => k.net_katki));
-  const tHacim = toplam(kategoriler, (k) => k.hacim_milyar_tl);
-  const aylar = Array.from({ length: ufuk }, (_, t) => (baslangicAy - 1 + t) % 12);
-  const proj = kategoriler.map((k) => {
-    const s = sezon.find((x) => x.id === k.id)?.aylar || [];
-    return toplam(aylar.map((ay, t) => (k.hacim_milyar_tl / 12) * (s[ay] ?? 1) * (1 + k.buyume_orani / 100) ** ((t + 1) / 12)));
-  });
-  const tProj = toplam(proj);
-  const liste = kategoriler.map((k, idx) => {
-    const mevcut = (k.hacim_milyar_tl / tHacim) * 100, gelecek = (proj[idx] / tProj) * 100;
-    return {
-      id: k.id, ad: k.ad, hacim_milyar_tl: k.hacim_milyar_tl, buyume_orani: k.buyume_orani, net_katki: k.net_katki,
-      iade_orani: k.iade_orani, komisyon_orani: k.komisyon_orani, veri_turu: k.veri_turu,
-      hacim_payi: yuvarla(mevcut, 1), donem_talep_payi: yuvarla(gelecek, 1), talep_degisim: yuvarla((gelecek / mevcut - 1) * 100, 1),
-    };
-  }).sort((x, y) => y.hacim_milyar_tl - x.hacim_milyar_tl);
-  return {
-    esik: { buyume: mB, net_katki: mM },
-    donem: `${AYLAR[aylar[0]]} – ${AYLAR[aylar[aylar.length - 1]]}`,
-    ozet: {
-      buyuk: liste[0],
-      hizli: [...liste].sort((x, y) => y.buyume_orani - x.buyume_orani)[0],
-      karli: [...liste].sort((x, y) => y.net_katki - x.net_katki)[0],
-    },
-    kategoriler: liste,
-  };
-}
-
 // ---- yardımcılar ----
 function iso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 
-module.exports = { mevsimsellik, bolgeselPazar, kampanyaTakvimi, lojistikGorunumu, saticiUretim, kategoriGorunumu, TR_BUYUME, TR_TESLIM };
+module.exports = { mevsimsellik, bolgeselPazar, kampanyaTakvimi, lojistikGorunumu, saticiUretim, TR_BUYUME, TR_TESLIM };

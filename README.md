@@ -3,38 +3,46 @@
 **Proje sahibi:** Trendyol · Pazarlama · Pazarlama Direktörlüğü
 **Teknolojiler:** HTML/CSS/JavaScript (frontend) · Node.js + Express (backend) · **MySQL 8** (veritabanı) · Chart.js
 
-Trendyol'un Türkiye pazarındaki pazarlama, kampanya, lojistik, satıcı ve kategori kararlarını destekleyen, yönetici girişli web tabanlı bir karar destek sistemidir. Her ekran iki eşit yarıdan oluşur: **%50 Bilgi Sistemi** (ETBİS, BKM, TÜİK verileriyle bugünkü durum: harita, grafik, tablo) ve **%50 Karar Destek · What-if** (yönetici varsayımları değiştirir, model önümüzdeki 12 ayı hesaplar, 6. ve 12. ay sonuçlarını gösterir).
+Trendyol'un Türkiye pazarındaki pazarlama, kampanya, lojistik ve satıcı kararlarını destekleyen, yönetici girişli web tabanlı bir karar destek sistemidir. Her karar ekranında önce **bilgi sistemi** (ETBİS, BKM, TÜİK verileriyle bugünkü durum: harita, grafik, tablo), ardından **karar destek · what-if** bölümü yer alır (yönetici varsayımları değiştirir, model önümüzdeki 12 ayı hesaplar, 6. ve 12. ay sonuçlarını gösterir).
 
 ![Genel Bakış](docs/ekran-goruntuleri/genel-bakis.jpg)
 
 ## Tasarım ilkesi: veri ve senaryo sunar, kararı yönetici verir
 
-Panel, proje formundaki **5 karar sorusuna** göre kurulmuştur. Sistem öneri üretmez, "en iyi" seçeneği işaretlemez ve karar planlamaz; verileri ve "ne olur?" sonuçlarını yan yana sunar, yorum ve karar yöneticiye bırakılır. Her karar ekranı aynı sırayla okunur:
+Panel, proje formundaki **karar sorularına** göre kurulmuştur (S1-S4). Sistem öneri üretmez, "en iyi" seçeneği işaretlemez ve karar planlamaz; verileri ve "ne olur?" sonuçlarını yan yana sunar, yorum ve karar yöneticiye bırakılır. Her karar ekranı aynı sırayla okunur:
 
 **1 · Bilgi Sistemi (bugün durum ne?)**
-1. Karar sorusu ve **"Bu bölümde ne görüyoruz?"** kutusu (verilerden üretilen 3 sade cümle)
+1. Karar sorusu
 2. **3 gösterge** (KPI)
 3. **Harita** (tıklanabilir, ölçüsü değiştirilebilir) ve **karşılaştırma grafikleri**
-4. **Veri tablosu** ve ek grafikler (dağılım, halka, radar vb.)
+4. **Veri tablosu** ve ek grafikler (dağılım, halka vb.)
 
 **2 · Karar Destek · What-if (şunu değiştirirsek ne olur?)**
-1. **Varsayımları değiştirin:** 2-3 kaydırıcı, piyasa durumu (Kötümser / Baz / İyimser), hızlı denemeler (örnek değerler)
+1. **Varsayımları değiştirin:** (S3 ve S4'te önce planın uygulanacağı bölge ya da il) 2-3 kaydırıcı, piyasa durumu (Kötümser / Baz / İyimser), hızlı denemeler (örnek değerler)
 2. **3 sonuç kartı:** 6 ay ve 12 ay değeri, varsayılana göre fark, piyasa aralığı
-3. **"Ne değişti?"** cümlesi: sunumda okunabilecek sade özet
-4. **4 grafik:** 12 aylık seyir (çizgi), piyasa iyi ya da kötü giderse (çubuk), duyarlılık eğrisi (kaydırıcı değiştikçe sonuç), ekrana özel ayrıntı
+3. **"Ne değişti?"** özeti: bir kaydırıcı değiştiğinde görünür
+4. **4 grafik:** 12 aylık seyir (çizgi), piyasa iyi ya da kötü giderse (çubuk), duyarlılık eğrisi (kaydırıcı değiştikçe sonuç), ekrana özel ayrıntı · S3 ve S4'te ayrıca **bölge grafikleri** (aşağıda)
 5. **Modelin varsayımları** tablosu (şeffaflık)
 
 | # | Karar sorusu | Bilgi Sistemi grafikleri | What-if kaydırıcıları | What-if sonuçları (6 / 12 ay) |
 |---|---|---|---|---|
 | S1 | Reklam bütçesi büyükşehirler ile Anadolu arasında hangi oranda dağıtılmalı? | Büyüme / kişi başı harcama / satış payı haritası, bölgelere göre satış ve nüfus payı, il dağılım grafiği (kabarcık), satış-nüfus payı halkası, en hızlı büyüyen 10 il | Aylık bütçe, Anadolu payı | Reklam kaynaklı ek satış, reklam getirisi (ROAS), ek satışın Anadolu payı · ayrıntı: aylık ek satışın büyükşehir / Anadolu dağılımı |
 | S2 | Efsane Kasım, Ramazan ve sezon geçişlerinde kampanya ve ödeme seçenekleri nasıl olmalı? | Aylık talep katsayısı, ödeme yöntemleri, e-ticaretin aylık ticaret payı (çizgi), özel dönemlerin ay talebi, 12 aylık özel dönem takvimi | İndirim oranı, platform katkısı, BNPL payı | Ek satış, indirim maliyeti, net etki · ayrıntı: ay ay ek satış / maliyet / net etki |
-| S3 | Teslim süresi uzun bölgeler hangileri? Express ve Gel-Al nerede yaygınlaşmalı? | Teslim / kargo / Gel-Al haritası, bölgelere göre teslim süresi, Gel-Al × teslim dağılımı, akıllı dolap halkası, teslimatı en uzun 10 il | Yeni Gel-Al noktası, akıllı dolap, Express ili | Teslim süresi, 55 saati aşan il, kurulum yatırımı · ayrıntı: bölgelerde bugün / 6 ay / 12 ay |
-| S4 | Üretimi güçlü ama satıcısı az iller hangileri? Komisyon indirimi nerede uygulanmalı? | Üretim ve satıcı payı, satıcıların bölgesel dağılımı, üretim × satıcı dağılımı (log), illerin temsil durumu, il tablosu | Komisyon indirimi, teşvik süresi, hedef il eşiği | Yeni satıcı, ek satış, net komisyon etkisi · ayrıntı: aylık yeni satıcı ve birikimli net etki |
-| S5 | Talebi ve kârlılığı yüksek kategoriler hangileri? Hangi stoğa ağırlık verilmeli? | Büyüme × net katkı matrisi, sezon etkisi, sezon profili (radar), kategori payları (halka), kategori tablosu | Kategori, büyüme sapması, iade değişimi | Kategori hacmi, net katkı, pazar payı değişimi · ayrıntı: 12 ayda tüm kategorilerin hacmi |
+| S3 | Teslim süresi uzun bölgeler hangileri? Express ve Gel-Al nerede yaygınlaşmalı? | Teslim / kargo / Gel-Al haritası, bölgelere göre teslim süresi, Gel-Al × teslim dağılımı, akıllı dolap halkası, teslimatı en uzun 10 il | **Bölge / il**, yeni Gel-Al noktası, akıllı dolap, Express ili | Teslim süresi, 55 saati aşan il (ilde: Gel-Al yoğunluğu), kurulum yatırımı · ayrıntı: bugün / 6 ay / 12 ay teslim süresi |
+| S4 | Üretimi güçlü ama satıcısı az iller hangileri? Komisyon indirimi nerede uygulanmalı? | Üretim ve satıcı payı, satıcıların bölgesel dağılımı, üretim × satıcı dağılımı (log), illerin temsil durumu, il tablosu | **Bölge / il**, komisyon indirimi, teşvik süresi, hedef il eşiği | Yeni satıcı, ek satış, net komisyon etkisi · ayrıntı: aylık yeni satıcı ve birikimli net etki |
 
-**Genel Bakış** ekranı da iki yarıdır: Türkiye pazarının bugünkü göstergeleri ve 5 sorunun öne çıkan verileri; altında 3 piyasa durumuna göre 12 aylık e-ticaret hacmi tahmini ve her sorunun what-if başlangıç değerleri.
+### Bölge bazlı planlama (S3 ve S4)
 
-**Senaryo Karşılaştırma** ekranı: What-if bölümlerinden kaydedilen senaryolar 6 ay ve 12 ay sonuçlarıyla yan yana (çubuk), seçili senaryonun 12 aylık seyri (ay ay çubuk), **belirsizlik grafiği** (her senaryonun Kötümser – İyimser aralığı) ve tablo. "Ekranda aç" senaryoyu ilgili what-if bölümüne yükler; senaryoyu kaydeden kişi veya direktör silebilir.
+Lojistik ve satıcı kararları Türkiye geneli, 7 bölgeden biri ya da tek bir il için kurulur; hesap il il yapılır, bölge sonucu illerinin toplamıdır. Reklam (S1) ve kampanya (S2) senaryoları Türkiye geneli içindir.
+
+- **Kaydırıcılar bölgeye göre ölçeklenir:** adetlerin (Gel-Al, dolap, Express ili) aralığı ve varsayılanı bölgenin büyüklüğünden gelir; oranlar (indirim, süre, eşik) her yerde aynıdır.
+- **Plan ve genel büyüme:** Türkiye geneli büyümesi, seçilen bölgenin büyümesi ve plan aynı grafikte. S4'te planla gelen ek satış büyümeye eklenir. S3'te planın birikimli yatırımı gösterilir; model lojistik yatırımına satış etkisi yüklemez.
+- **12 ayda büyüme:** bölgeler (ilde: bölgenin illeri) ve Türkiye geneli çizgisi. Çubuğa tıklayınca o bölge seçilir.
+- **Planın dağılımı** ve **aynı plan diğer bölgelerde uygulansaydı** karşılaştırması. Sıralama e-ticaret payına göredir; panel bir bölgeyi önermez.
+
+**Genel Bakış** ekranı: Türkiye pazarının bugünkü göstergeleri ve 4 sorunun öne çıkan verileri; altında 3 piyasa durumuna göre 12 aylık e-ticaret hacmi tahmini ve her sorunun what-if başlangıç değerleri.
+
+**Senaryo Karşılaştırma** ekranı: What-if bölümlerinden kaydedilen senaryolar 6 ay ve 12 ay sonuçlarıyla yan yana (çubuk), bölge süzgeci (S3, S4), seçili senaryonun 12 aylık seyri (ay ay çubuk), **belirsizlik grafiği** (her senaryonun Kötümser – İyimser aralığı) ve tablo. "Ekranda aç" senaryoyu ilgili what-if bölümüne yükler; senaryoyu kaydeden kişi veya direktör silebilir.
 
 **Varsayımlar:** Baz piyasa: reel büyüme %10, enflasyon %24,1 (TCMB Piyasa Katılımcıları Anketi, Aralık 2026). Kötümser / İyimser piyasa ve tüm model sabitleri (ROAS, esneklik, kurulum maliyetleri vb.) `piyasa_senaryolari` ve `model_varsayimlari` tablolarındadır ve her what-if bölümünün altındaki "Modelin varsayımları" tablosunda görünür; tümü tahmindir.
 
@@ -42,17 +50,16 @@ Panel, proje formundaki **5 karar sorusuna** göre kurulmuştur. Sistem öneri �
 
 Sunumda her ekranı aynı üç cümleyle anlatabilirsiniz:
 
-1. **"Önce bugünkü duruma bakıyoruz."** Üstteki mavi *1 · Bilgi Sistemi* bölümü. "Bu bölümde ne görüyoruz?" kutusundaki 3 cümleyi okuyun, sonra haritada bir ile tıklayın.
-2. **"Şimdi 'ya şunu yaparsak?' sorusunu soruyoruz."** Lacivert *2 · Karar Destek · What-if* bölümü. Bir hızlı denemeye tıklayın (ör. S1'de "Anadolu payı %60"), "Ne değişti?" kutusunu okuyun, sonra piyasa durumunu Kötümser yapıp sonucun nasıl değiştiğini gösterin. Duyarlılık grafiği "kaydırıcıyı sonuna kadar çekersek ne olur?" sorusunun cevabıdır.
+1. **"Önce bugünkü duruma bakıyoruz."** Üstteki 3 göstergeyi okuyun, sonra haritada bir ile tıklayın.
+2. **"Şimdi 'ya şunu yaparsak?' sorusunu soruyoruz."** *Varsayımları değiştirin* bölümü. S3 ve S4'te önce bir bölge seçin. Bir hızlı denemeye tıklayın (ör. S1'de "Anadolu payı %60"), "Ne değişti?" kutusunu okuyun, sonra piyasa durumunu Kötümser yapıp sonucun nasıl değiştiğini gösterin. Duyarlılık grafiği "kaydırıcıyı sonuna kadar çekersek ne olur?" sorusunun cevabıdır.
 3. **"Kararı sistem değil yönetici verir."** Senaryoyu kaydedin ve Senaryo Karşılaştırma ekranında diğer alternatiflerle yan yana gösterin.
 
 | Ekran | Önerilen hızlı deneme | Söylenebilecek cümle |
 |---|---|---|
 | S1 Reklam Bütçesi | Anadolu payı %60 | "Bütçenin daha büyük kısmı Anadolu'ya gittiğinde 12 aylık ek satış ve reklam getirisi bu şekilde değişiyor." |
 | S2 Kampanya & Ödeme | Derin indirim %30 | "İndirim arttığında ek satış artıyor ama platformun indirim maliyeti de artıyor; net etkiyi ay ay görüyoruz." |
-| S3 Lojistik & Gel-Al | 3.000 Gel-Al noktası | "Yeni noktalar 12 ayda devreye girdikçe teslim süresi ve 55 saati aşan il sayısı böyle değişiyor; karşılığında yatırım bu kadar." |
-| S4 Satıcı & Komisyon | 5 puan · 12 ay | "Komisyon indirimi yeni satıcı getiriyor; birikimli net etki grafiği indirimin maliyetini ne zaman karşıladığını gösteriyor." |
-| S5 Kategori & Stok | Büyüme −10 puan | "Kategori beklenenden yavaş büyürse 12 aylık hacmi ve platforma katkısı bu kadar düşüyor." |
+| S3 Lojistik & Gel-Al | Doğu Anadolu · 14 ilin tümü Express'e | "Plan yalnızca Doğu Anadolu'da uygulanırsa teslim süresi ve 55 saati aşan il sayısı böyle değişiyor; karşılığında yatırım bu kadar." |
+| S4 Satıcı & Komisyon | Karadeniz · 5 puan · 12 ay | "Komisyon indirimi yeni satıcı getiriyor; birikimli net etki grafiği indirimin maliyetini ne zaman karşıladığını gösteriyor." |
 
 ## Kurulum
 
@@ -106,30 +113,27 @@ Panel ham verinin yanında yalnızca aşağıdaki açık formüllerle türetilen
 - **Aylık talep katsayısı (S2):** BKM reel kartlı ödeme endeksinin aylık seyri × e-ticaretin o aydaki ticaret payı / yıllık ortalama (1,00 = ortalama ay).
 - **Gel-Al yoğunluğu (S3):** 100 bin kişiye düşen Gel-Al noktası. **Kargo maliyeti endeksi:** İstanbul = 100.
 - **Üretim / satıcı oranı (S4):** üretim (ihracat) payı ÷ satıcı payı. 1'den büyükse il, üretimine göre platformda az temsil ediliyor.
-- **Net katkı (S5):** komisyon × (1 − iade oranı). **Sezon etkisi:** önümüzdeki 6 ayın sezon katsayıları ve büyümeyle hesaplanan talep payının bugünkü paya göre değişimi.
 
 ## Veritabanı (`database/trendyol_kds.sql`)
 
-Normalize edilmiş (3NF) MySQL 8 şeması: **32 tablo** (9'u ara / bağlantı tablosu), **15 görünüm (view)**, **2 tetikleyici**, adlandırılmış birincil/yabancı anahtar, tekil, indeks ve CHECK kısıtları. Ayrıntılı veri sözlüğü ve ER diyagramı: **[docs/veritabani.md](docs/veritabani.md)**.
+Normalize edilmiş (3NF) MySQL 8 şeması: **30 tablo** (6'sı ara / bağlantı tablosu), **13 görünüm (view)**, **2 tetikleyici**, adlandırılmış birincil/yabancı anahtar, tekil, indeks ve CHECK kısıtları. Ayrıntılı veri sözlüğü ve ER diyagramı: **[docs/veritabani.md](docs/veritabani.md)**.
 
 | Grup | Tablolar (* = ara tablo) |
 |---|---|
 | A. Kullanıcı ve yetki | `roller`, `yetkiler`, `rol_yetkileri`*, `yoneticiler`, `giris_kayitlari` |
 | B. Referans | `aylar`, `bolgeler`, `iller`, `karar_sorulari`, `kaynaklar`, `veri_setleri`, `veri_seti_kaynaklari`*, `karar_sorusu_veri_setleri`* |
 | C. Pazar ve talep | `yillik_eticaret`, `aylik_talep_endeksi`, `odeme_yontemleri`, `odeme_yontemi_paylari`*, `kampanya_turleri`, `kampanya_donemleri` |
-| D. İl göstergeleri | `il_eticaret`, `il_lojistik`, `teslimat_nokta_turleri`, `il_teslimat_noktalari`*, `il_satici_uretim` |
-| E. Kategori | `kategoriler`, `kategori_sezon`*, `bolge_kategori_tercihleri`* |
-| F. Senaryo (6 / 12 ay) | `piyasa_senaryolari`, `senaryo_parametreleri`, `model_varsayimlari`, `senaryolar`, `senaryo_parametre_degerleri`* |
+| D. İl göstergeleri | `il_eticaret`, `il_lojistik`, `teslimat_nokta_turleri`, `il_teslimat_noktalari`*, `il_satici_uretim`, `bolge_urun_tercihleri` |
+| E. Senaryo (6 / 12 ay) | `piyasa_senaryolari`, `senaryo_parametreleri`, `model_varsayimlari`, `senaryolar`, `senaryo_parametre_degerleri`* |
 
 | Görünüm | Ne gösterir |
 |---|---|
 | `v_il_ozet` | İl karnesi: talep, hacim, kişi başı harcama, lojistik, Gel-Al, satıcı, ihracat (panelin ana kaynağı) |
 | `v_bolge_ozet`, `v_sehir_grubu_ozet` | 7 bölgenin ve büyükşehir / Anadolu gruplarının özeti (S1) |
-| `v_aylik_talep`, `v_odeme_yontemleri`, `v_kampanya_takvimi` | Aylık talep, ödeme payları, kampanya takvimi ve o ay sezonu güçlü kategori (S2) |
+| `v_aylik_talep`, `v_odeme_yontemleri`, `v_kampanya_takvimi` | Aylık talep, ödeme payları, kampanya takvimi (S2) |
 | `v_lojistik_il` | Teslim süresi, Türkiye ortalamasından fark, Gel-Al yoğunluğu (S3) |
 | `v_satici_uretim` | Üretim payı / satıcı payı oranı (S4) |
-| `v_kategori_matris`, `v_kategori_sezon` | Kategori net katkısı ve aylık sezon katsayıları (S5) |
-| `v_senaryolar`, `v_senaryo_parametre_degerleri` | Kayıtlı senaryolar (parametreler JSON olarak) ve varsayılandan sapmaları |
+| `v_senaryolar`, `v_senaryo_parametre_degerleri` | Kayıtlı senaryolar (kapsam: Türkiye / bölge / il, parametreler JSON olarak) ve varsayılandan sapmaları |
 | `v_yoneticiler` | Rol, yetkiler, son giriş, hatalı deneme, senaryo sayısı |
 | `v_veri_kaynak_haritasi`, `v_veri_turu_ozet` | Karar sorusu → tablo → kaynak eşlemesi; resmi / tahmin kayıt sayıları |
 
@@ -146,12 +150,11 @@ Tümü oturum gerektirir.
 | GET | `/api/kampanya` | S2 talep katsayıları, ödeme yöntemleri, özel dönemler |
 | GET | `/api/lojistik` | S3 teslim süresi, kargo maliyeti, Gel-Al yoğunluğu |
 | GET | `/api/satici` | S4 üretim ve satıcı payları |
-| GET | `/api/kategori` | S5 kategori verileri ve sezon etkisi |
 | GET | `/api/il/:plaka` | Haritada seçilen ilin verileri |
 | GET | `/api/kaynaklar` | Veri kaynakları |
-| GET | `/api/senaryo/tanim` | What-if kaydırıcıları, piyasa senaryoları, model varsayımları |
-| POST | `/api/senaryo/hesapla` | `{ soru, parametreler }` için 6 / 12 ay tahmini (Kötümser / Baz / İyimser), aylık seyir ve ayrıntılar |
-| POST | `/api/senaryo/duyarlilik` | `{ soru, parametreler, anahtar, piyasa }`: bir kaydırıcının tüm aralığında 6 / 12 ay sonuçları (duyarlılık eğrisi) |
+| GET | `/api/senaryo/tanim` | What-if kaydırıcıları, piyasa senaryoları, model varsayımları, bölgeler ve iller |
+| POST | `/api/senaryo/hesapla` | `{ soru, parametreler, kapsam }` için 6 / 12 ay tahmini (Kötümser / Baz / İyimser), aylık seyir ve ayrıntılar. `kapsam`: `TR`, `B<bolge_id>` ya da `I<plaka>` (bölge ve il yalnızca S3, S4) |
+| POST | `/api/senaryo/duyarlilik` | `{ soru, parametreler, anahtar, piyasa, kapsam }`: bir kaydırıcının tüm aralığında 6 / 12 ay sonuçları (duyarlılık eğrisi) |
 | GET | `/api/senaryo/pazar` | Genel e-ticaret hacminin 12 aylık tahmini (3 piyasa durumu) |
 | GET / POST | `/api/senaryolar` | Kayıtlı senaryoları listeler (`?soru=S1`) / yeni senaryo kaydeder |
 | DELETE | `/api/senaryolar/:id` | Senaryoyu siler (yetki: kaydeden kişi veya `senaryo_sil_tumu` yetkili direktör) |
@@ -165,13 +168,13 @@ trendyol_kds/
 │   ├── middleware/auth.js     # Giriş kontrolü
 │   ├── routes/auth.js         # Giriş / çıkış
 │   ├── routes/api.js          # Dashboard API uçları
-│   ├── services/kds.js        # S1-S5 göstergelerinin hesaplanması
+│   ├── services/kds.js        # S1-S4 göstergelerinin hesaplanması
 │   └── services/senaryo.js    # What-if: 6 / 12 ay tahmin modeli, duyarlılık, pazar tahmini
 ├── public/
 │   ├── login.html, index.html
 │   ├── css/style.css
-│   ├── js/app.js              # Ekranlar: Bilgi Sistemi yarısı (harita, grafikler, tablolar)
-│   ├── js/senaryo.js          # What-if yarısı ve Senaryo Karşılaştırma ekranı
+│   ├── js/app.js              # Ekranlar: bilgi sistemi bölümü (harita, grafikler, tablolar)
+│   ├── js/senaryo.js          # What-if bölümü ve Senaryo Karşılaştırma ekranı
 │   ├── js/harita.js           # SVG Türkiye haritası
 │   └── data/turkiye-iller.geojson
 ├── docs/veritabani.md         # Veri sözlüğü, ER diyagramı, örnek sorgular
@@ -205,7 +208,7 @@ Resmi kaynaklar her il için ayrı değer yayımlamadığı alanlarda aşağıda
 - **İhracat:** İlk 15 il resmi; "diğer" toplamı (4.572 milyon $) kalan illere nüfus × bölge katsayısıyla dağıtılır.
 - **Teslim süresi ve kargo maliyeti:** Satıcıların %67'si İstanbul'da olduğundan İstanbul'a karayolu mesafesiyle modellenir; hacim ağırlıklı ortalama resmi 42,2 saate eşitlenir.
 - **Gel-Al ve akıllı dolap dağılımı:** Toplamlar resmi (10.000 / 1.800), il dağılımı talebe göre tahmin.
-- **Kategori komisyon ve büyüme oranları, sezon katsayıları:** Kamuya açık resmi veri olmadığından tahmindir; tabloda "t" rozetiyle gösterilir.
+- **Net komisyon (S2):** Ek satıştan platforma kalan ortalama komisyon (iadeler düşüldükten sonra) %12,42 kabul edilir; `model_varsayimlari` tablosundadır.
 
 Ham verileri değiştirip SQL dosyasını yeniden üretmek için: `npm run sql`
 
@@ -215,7 +218,7 @@ Proje örneğin `C:\projects\trendyol_kds` klasöründe WampServer MySQL ile ça
 
 1. Çalışan sunucuyu durdurun (komut penceresinde `Ctrl + C`).
 2. Kodu güncelleyin:
-   - Git ile: `git pull` (dal: `claude/project-thread-cif5nq` veya birleştirildiyse `main`).
+   - Git ile: `git pull` (dal: `claude/project-thread-46bhir` veya birleştirildiyse `main`).
    - Zip ile: yeni zip'i açıp içindeki dosyaları klasörün üzerine kopyalayın. **`.env` dosyanızı silmeyin**; zip'te `.env` yoktur.
 3. Veritabanını yenileyin: phpMyAdmin (`http://localhost/phpmyadmin`) → **İçe Aktar** → `database/trendyol_kds.sql`. Dosya veritabanını sıfırdan kurar; eski tablolar kendiliğinden temizlenir.
    Komut satırıyla: `C:\wamp64\bin\mysql\mysql8.x.x\bin\mysql.exe -u root -p < database\trendyol_kds.sql`
@@ -227,5 +230,4 @@ Proje örneğin `C:\projects\trendyol_kds` klasöründe WampServer MySQL ile ça
 ![S2 Kampanya & Ödeme](docs/ekran-goruntuleri/kampanya.jpg)
 ![S3 Lojistik & Gel-Al](docs/ekran-goruntuleri/lojistik.jpg)
 ![S4 Satıcı & Komisyon](docs/ekran-goruntuleri/satici.jpg)
-![S5 Kategori & Stok](docs/ekran-goruntuleri/kategori.jpg)
 ![Senaryo Karşılaştırma](docs/ekran-goruntuleri/senaryolar.jpg)

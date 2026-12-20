@@ -12,26 +12,25 @@
 --   * Yabancı anahtar kolonu "<tablo_tekil>_id" / "<tablo_tekil>_kodu"; kısıt adları:
 --     pk_ (birincil), fk_ (yabancı), uq_ (tekil), ix_ (indeks), ck_ (CHECK), trg_ (tetikleyici)
 --   * Türetilebilen değerler (hacim, kişi başı harcama, paylar, oranlar) tabloda tutulmaz, görünümlerde hesaplanır
---   * Çoka-çok ilişkiler ara tablolarla kurulur (rol_yetkileri, kategori_sezon, il_teslimat_noktalari, ...)
+--   * Çoka-çok ilişkiler ara tablolarla kurulur (rol_yetkileri, il_teslimat_noktalari, senaryo_parametre_degerleri, ...)
 --
--- TABLOLAR (32)
+-- TABLOLAR (30)
 --   A. Kullanıcı ve yetki : roller, yetkiler, rol_yetkileri*, yoneticiler, giris_kayitlari
 --   B. Referans           : aylar, bolgeler, iller, karar_sorulari, kaynaklar, veri_setleri,
 --                           veri_seti_kaynaklari*, karar_sorusu_veri_setleri*
 --   C. Pazar ve talep     : yillik_eticaret, aylik_talep_endeksi, odeme_yontemleri, odeme_yontemi_paylari*,
 --                           kampanya_turleri, kampanya_donemleri
---   D. İl göstergeleri    : il_eticaret, il_lojistik, teslimat_nokta_turleri, il_teslimat_noktalari*, il_satici_uretim
---   E. Kategori           : kategoriler, kategori_sezon*, bolge_kategori_tercihleri*
---   F. Senaryo (6/12 ay)  : piyasa_senaryolari, senaryo_parametreleri, model_varsayimlari, senaryolar,
+--   D. İl göstergeleri    : il_eticaret, il_lojistik, teslimat_nokta_turleri, il_teslimat_noktalari*, il_satici_uretim,
+--                           bolge_urun_tercihleri
+--   E. Senaryo (6/12 ay)  : piyasa_senaryolari, senaryo_parametreleri, model_varsayimlari, senaryolar,
 --                           senaryo_parametre_degerleri*
 --   (* = ara / bağlantı tablosu)
 --
--- GÖRÜNÜMLER (15)
+-- GÖRÜNÜMLER (13)
 --   v_il_ozet, v_bolge_ozet, v_sehir_grubu_ozet          (S1 pazar)
 --   v_aylik_talep, v_odeme_yontemleri, v_kampanya_takvimi (S2 kampanya ve ödeme)
 --   v_lojistik_il                                          (S3 lojistik)
 --   v_satici_uretim                                        (S4 satıcı)
---   v_kategori_matris, v_kategori_sezon                    (S5 kategori)
 --   v_senaryolar, v_senaryo_parametre_degerleri            (kayıtlı senaryolar)
 --   v_yoneticiler, v_veri_kaynak_haritasi, v_veri_turu_ozet (yönetim ve veri şeffaflığı)
 --
@@ -45,16 +44,17 @@ USE trendyol_kds;
 
 -- Önceki sürümlerden kalan nesneleri de temizler
 DROP VIEW IF EXISTS v_il_ozet, v_bolge_ozet, v_sehir_grubu_ozet, v_aylik_talep, v_odeme_yontemleri, v_kampanya_takvimi,
-  v_lojistik_il, v_satici_uretim, v_kategori_matris, v_kategori_sezon, v_senaryolar, v_senaryo_parametre_degerleri,
-  v_yoneticiler, v_veri_kaynak_haritasi, v_veri_turu_ozet;
+  v_lojistik_il, v_satici_uretim, v_senaryolar, v_senaryo_parametre_degerleri,
+  v_yoneticiler, v_veri_kaynak_haritasi, v_veri_turu_ozet,
+  v_kategori_matris, v_kategori_sezon; -- son ikisi: eski sürüm
 DROP TABLE IF EXISTS
   senaryo_parametre_degerleri, senaryolar, model_varsayimlari, senaryo_parametreleri, piyasa_senaryolari,
-  bolge_kategori_tercihleri, kategori_sezon, kategoriler,
-  il_satici_uretim, il_teslimat_noktalari, teslimat_nokta_turleri, il_lojistik, il_eticaret,
+  bolge_urun_tercihleri, il_satici_uretim, il_teslimat_noktalari, teslimat_nokta_turleri, il_lojistik, il_eticaret,
   kampanya_donemleri, kampanya_turleri, odeme_yontemi_paylari, odeme_yontemleri, aylik_talep_endeksi, yillik_eticaret,
   karar_sorusu_veri_setleri, veri_seti_kaynaklari, veri_setleri, kaynaklar, karar_sorulari, iller, bolgeler, aylar,
   giris_kayitlari, yoneticiler, rol_yetkileri, yetkiler, roller,
   -- eski sürüm tabloları
+  bolge_kategori_tercihleri, kategori_sezon, kategoriler,
   karar_kayitlari, butce_senaryolari, kategori_aylik_talep, aylik_odeme_endeksi, kart_turleri, genel_gostergeler,
   il_gostergeler, il_eticaret_eski;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -165,7 +165,7 @@ CREATE TABLE karar_sorulari (
   sayfa       VARCHAR(20) NULL COMMENT 'Paneldeki ekran',
   CONSTRAINT pk_karar_sorulari PRIMARY KEY (kod),
   CONSTRAINT uq_karar_sorulari_sira UNIQUE (sira)
-) ENGINE=InnoDB COMMENT='KDS karar soruları (S1-S5) ve ortak varsayımlar (ORTAK)';
+) ENGINE=InnoDB COMMENT='KDS karar soruları (S1-S4) ve ortak varsayımlar (ORTAK)';
 
 CREATE TABLE kaynaklar (
   id        SMALLINT UNSIGNED NOT NULL,
@@ -334,55 +334,20 @@ CREATE TABLE il_satici_uretim (
   INDEX ix_il_satici_uretim_yil (yil)
 ) ENGINE=InnoDB COMMENT='İl bazında satıcı sayısı ve üretim (ihracat)';
 
--- =====================================================================
--- E. KATEGORİ
--- =====================================================================
-
-CREATE TABLE kategoriler (
-  id              TINYINT UNSIGNED NOT NULL,
-  ad              VARCHAR(60)  NOT NULL,
-  hacim_milyar_tl DECIMAL(10,2) NOT NULL,
-  hacim_veri_turu ENUM('resmi','tahmin') NOT NULL,
-  iade_orani      DECIMAL(5,1) NOT NULL COMMENT 'İptal / iade oranı %',
-  iade_veri_turu  ENUM('resmi','tahmin') NOT NULL,
-  komisyon_orani  DECIMAL(5,1) NOT NULL COMMENT 'Ortalama komisyon % (tahmin)',
-  buyume_orani    DECIMAL(5,1) NOT NULL COMMENT 'Yıllık büyüme % (tahmin)',
-  eticaret_payi   DECIMAL(5,1) NULL COMMENT 'Kategoride e-ticaretin genel ticaretteki payı % (ETBİS 2025)',
-  CONSTRAINT pk_kategoriler PRIMARY KEY (id),
-  CONSTRAINT uq_kategoriler_ad UNIQUE (ad),
-  CONSTRAINT ck_kategoriler_oranlar CHECK (iade_orani BETWEEN 0 AND 100 AND komisyon_orani BETWEEN 0 AND 100)
-) ENGINE=InnoDB COMMENT='Ürün kategorileri';
-
--- Ara tablo: kategoriler <-> aylar (çoka-çok, katsayı ile)
-CREATE TABLE kategori_sezon (
-  kategori_id TINYINT UNSIGNED NOT NULL,
-  ay          TINYINT UNSIGNED NOT NULL,
-  katsayi     DECIMAL(4,2) NOT NULL COMMENT '1,00 = yıllık ortalama',
-  CONSTRAINT pk_kategori_sezon PRIMARY KEY (kategori_id, ay),
-  CONSTRAINT fk_kategori_sezon_kategori FOREIGN KEY (kategori_id) REFERENCES kategoriler (id) ON DELETE CASCADE,
-  CONSTRAINT fk_kategori_sezon_ay       FOREIGN KEY (ay) REFERENCES aylar (no),
-  CONSTRAINT ck_kategori_sezon_katsayi CHECK (katsayi > 0),
-  INDEX ix_kategori_sezon_ay (ay)
-) ENGINE=InnoDB COMMENT='Kategori sezon katsayıları (tahmin)';
-
--- Ara tablo: bolgeler <-> kategoriler (çoka-çok)
-CREATE TABLE bolge_kategori_tercihleri (
+CREATE TABLE bolge_urun_tercihleri (
   bolge_id          TINYINT UNSIGNED NOT NULL,
-  kategori_id       TINYINT UNSIGNED NOT NULL,
   sira              TINYINT UNSIGNED NOT NULL DEFAULT 1,
   en_cok_satan_urun VARCHAR(60) NOT NULL,
   donem             VARCHAR(20) NOT NULL,
-  CONSTRAINT pk_bolge_kategori_tercihleri PRIMARY KEY (bolge_id, kategori_id),
-  CONSTRAINT uq_bolge_kategori_tercihleri_sira UNIQUE (bolge_id, sira),
-  CONSTRAINT fk_bkt_bolge    FOREIGN KEY (bolge_id)    REFERENCES bolgeler (id)    ON DELETE CASCADE,
-  CONSTRAINT fk_bkt_kategori FOREIGN KEY (kategori_id) REFERENCES kategoriler (id) ON DELETE CASCADE,
-  INDEX ix_bkt_kategori (kategori_id)
-) ENGINE=InnoDB COMMENT='Bölgede en çok satan ürün ve kategorisi (Trendyol 2025 ilk yarı)';
+  CONSTRAINT pk_bolge_urun_tercihleri PRIMARY KEY (bolge_id, sira),
+  CONSTRAINT fk_but_bolge FOREIGN KEY (bolge_id) REFERENCES bolgeler (id) ON DELETE CASCADE
+) ENGINE=InnoDB COMMENT='Bölgede en çok satan ürün (Trendyol 2025 ilk yarı)';
 
 -- =====================================================================
--- F. KARAR BARI VE SENARYOLAR (6 ay / 12 ay tahmini)
+-- E. SENARYOLAR (6 ay / 12 ay tahmini)
 -- Sistem seçenek önermez: yönetici kaydırıcıları oynatır, 6 ve 12 ay sonundaki
 -- tahmin hesaplanır (src/services/senaryo.js), kararı yönetici verir.
+-- Lojistik (S3) ve satıcı (S4) senaryoları bir bölge ya da il için kurulabilir.
 -- =====================================================================
 
 CREATE TABLE piyasa_senaryolari (
@@ -406,7 +371,7 @@ CREATE TABLE senaryo_parametreleri (
   anahtar    VARCHAR(40) NOT NULL,
   ad         VARCHAR(80) NOT NULL,
   birim      VARCHAR(12) NOT NULL,
-  tip        ENUM('aralik','kategori') NOT NULL DEFAULT 'aralik',
+  olcek      ENUM('oran','mutlak') NOT NULL DEFAULT 'oran' COMMENT 'mutlak = adet / tutar: bölgede büyüklüğe göre ölçeklenir',
   min_deger  DECIMAL(10,2) NOT NULL,
   max_deger  DECIMAL(10,2) NOT NULL,
   adim       DECIMAL(10,2) NOT NULL,
@@ -435,6 +400,8 @@ CREATE TABLE senaryolar (
   soru_kodu         VARCHAR(5)  NOT NULL,
   ad                VARCHAR(80) NOT NULL,
   piyasa_kodu       VARCHAR(12) NOT NULL DEFAULT 'baz',
+  bolge_id          TINYINT UNSIGNED NULL COMMENT 'Bölge senaryosu; bolge_id ve plaka boşsa Türkiye geneli',
+  plaka             TINYINT UNSIGNED NULL COMMENT 'İl senaryosu',
   aciklama          VARCHAR(255) NULL,
   olusturan_id      INT UNSIGNED NOT NULL,
   olusturma_tarihi  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -442,11 +409,16 @@ CREATE TABLE senaryolar (
   CONSTRAINT pk_senaryolar PRIMARY KEY (id),
   CONSTRAINT fk_senaryolar_soru      FOREIGN KEY (soru_kodu)    REFERENCES karar_sorulari (kod),
   CONSTRAINT fk_senaryolar_piyasa    FOREIGN KEY (piyasa_kodu)  REFERENCES piyasa_senaryolari (kod),
+  CONSTRAINT fk_senaryolar_bolge     FOREIGN KEY (bolge_id)     REFERENCES bolgeler (id),
+  CONSTRAINT fk_senaryolar_il        FOREIGN KEY (plaka)        REFERENCES iller (plaka),
   CONSTRAINT fk_senaryolar_olusturan FOREIGN KEY (olusturan_id) REFERENCES yoneticiler (id),
   CONSTRAINT ck_senaryolar_soru CHECK (soru_kodu <> 'ORTAK'),
+  CONSTRAINT ck_senaryolar_kapsam CHECK ((bolge_id IS NULL AND plaka IS NULL) OR (soru_kodu IN ('S3', 'S4') AND (bolge_id IS NULL OR plaka IS NULL))),
   INDEX ix_senaryolar_soru_tarih (soru_kodu, olusturma_tarihi),
   INDEX ix_senaryolar_olusturan (olusturan_id),
-  INDEX ix_senaryolar_piyasa (piyasa_kodu)
+  INDEX ix_senaryolar_piyasa (piyasa_kodu),
+  INDEX ix_senaryolar_bolge (bolge_id),
+  INDEX ix_senaryolar_plaka (plaka)
 ) ENGINE=InnoDB COMMENT='Yöneticilerin kaydettiği senaryolar (sonuçlar her açılışta güncel modelle hesaplanır)';
 
 -- Ara tablo: senaryolar <-> senaryo_parametreleri (çoka-çok, değer ile)
@@ -515,8 +487,8 @@ INSERT INTO `rol_yetkileri` (`rol_id`, `yetki_id`) VALUES
   (2, 2),
   (2, 3);
 INSERT INTO `yoneticiler` (`kullanici_adi`, `ad_soyad`, `sifre_hash`, `rol_id`) VALUES
-  ('admin', 'Pazarlama Direktörü', '$2b$10$8KG4h1hxHA45dFGOcCuR2.wAV8XeVPW9HDvJWBScZySl87Zov.QYK', 1),
-  ('analist', 'Pazarlama Analisti', '$2b$10$/U4ztbnSiyoT2f7UEMDdLupaoA.w/.vv.uWci/xkmaOoNiZGrCjJ.', 2);
+  ('admin', 'Pazarlama Direktörü', '$2b$10$laE8StDT1yjePncxB39H5.O81aXaQZ0cfSCoqJ2Bw39hxTELFqdqW', 1),
+  ('analist', 'Pazarlama Analisti', '$2b$10$IRHWUhVdKSV3FT95umUwl.2ypPS3a1XCL4LvfjyPVWlN.6.HSkqB6', 2);
 
 -- B. Referans
 INSERT INTO `aylar` (`no`, `ad`, `kisa_ad`, `ceyrek`) VALUES
@@ -627,8 +599,7 @@ INSERT INTO `karar_sorulari` (`kod`, `sira`, `baslik`, `soru_metni`, `sayfa`) VA
   ('S1', 1, 'Reklam Bütçesi', 'İstanbul, Ankara ve İzmir gibi büyükşehirler ile yükselişteki Anadolu illerine reklam bütçesi hangi oranlarda dağıtılmalı?', 'butce'),
   ('S2', 2, 'Kampanya & Ödeme', 'Efsane Kasım, Ramazan ve sezon geçişlerindeki alışveriş sıklığına göre kampanya takvimi ve ödeme seçenekleri (taksit, alışveriş kredisi, dijital cüzdan) nasıl düzenlenmeli?', 'kampanya'),
   ('S3', 3, 'Lojistik & Gel-Al', 'Teslimat sürelerinin uzadığı ve kargo maliyetlerinin arttığı bölgeler hangileri? Trendyol Express ve Gel-Al noktaları hangi illerde yaygınlaştırılmalı?', 'lojistik'),
-  ('S4', 4, 'Satıcı & Komisyon', 'Üretim potansiyeli yüksek olmasına rağmen platformdaki satıcı sayısı düşük kalan Anadolu illeri hangileri? Hangi bölgelerde komisyon indirimi ve teşvik uygulanmalı?', 'satici'),
-  ('S5', 5, 'Kategori & Stok', 'Türkiye pazarında talebi ve kârlılığı en yüksek kategoriler hangileri? Önümüzdeki dönemde hangi ürün gruplarının stoğuna ağırlık verilmeli?', 'kategori');
+  ('S4', 4, 'Satıcı & Komisyon', 'Üretim potansiyeli yüksek olmasına rağmen platformdaki satıcı sayısı düşük kalan Anadolu illeri hangileri? Hangi bölgelerde komisyon indirimi ve teşvik uygulanmalı?', 'satici');
 INSERT INTO `kaynaklar` (`id`, `kod`, `ad`, `url`, `kullanim`) VALUES
   (1, 'etbis_2025', 'T.C. Ticaret Bakanlığı - Türkiye\'de E-Ticaretin Görünümü Raporu 2025 (ETBİS)', 'https://ticaret.gov.tr/duyurular/turkiyede-e-ticaretin-gorunumu-raporu-yayinlandi-12-05-2026', 'Hacim, işlem, il payları, sektörler, ödeme yöntemleri, kargo'),
   (2, 'ticaret_haber_2025', 'T.C. Ticaret Bakanlığı - Türkiye\'de e-ticaret hacmi 2025\'te 4,6 trilyon liraya ulaştı', 'https://ticaret.gov.tr/haberler/turkiyede-e-ticaret-hacmi-2025te-4-6-trilyon-liraya-ulasti', 'Genel göstergeler'),
@@ -640,26 +611,23 @@ INSERT INTO `kaynaklar` (`id`, `kod`, `ad`, `url`, `kullanim`) VALUES
   (8, 'trendyol_etki_2025', 'Trendyol 2025 Sosyoekonomik Etki Raporu (DHA)', 'https://www.dha.com.tr/ekonomi/trendyol-2025-sosyoekonomik-etki-raporu-yayimlandi-2906547', 'Satıcı sayısı, bölgesel satıcı dağılımı'),
   (9, 'trendyol_gelal_2026', 'Trendyol Gel-Al 81 ilde 10 bin nokta (DHA, Nisan 2026)', 'https://www.dha.com.tr/kurumsal/trendyol-gel-al-noktalarini-81-ilde-10-bin-noktaya-ulastirdigini-duyurdu-2863350', 'Gel-Al ve akıllı dolap sayıları'),
   (10, 'karar_il_satis_2025', 'Trendyol 2025 ilk yarı il bazlı satış dağılımı (Karar)', 'https://www.karar.com/ekonomi-haberleri/e-ticaret-patlamasi-hangi-sehirde-en-cok-hangi-urunler-satildi-1978204', 'Bölgesel ürün tercihleri'),
-  (11, 'dunya_eticaret_haritasi', 'Dünya Gazetesi - Türkiye\'nin e-ticaret haritası', 'https://www.dunya.com/ekonomi/turkiyenin-e-ticaret-haritasi-aciklandi-kadin-ve-erkek-tercihleri-bambaska-haberi-824986', 'Cinsiyet ve kategori tercihleri'),
-  (12, 'tr_geojson', 'Türkiye il sınırları GeoJSON (cihadturhan/tr-geojson)', 'https://github.com/cihadturhan/tr-geojson', 'Harita'),
-  (13, 'tcmb_anket_2026', 'TCMB Piyasa Katılımcıları Anketi, Aralık 2026 (Borsagündem)', 'https://www.borsagundem.com.tr/tcmb-anketinde-yil-sonu-enflasyon-beklentisi-geriledi-2027-faiz-ve-dolar-tahmini-yukseldi', 'Senaryo analizi: 2026 sonu TÜFE %29,93, 12 ay sonrası TÜFE %24,11 beklentisi');
+  (11, 'tr_geojson', 'Türkiye il sınırları GeoJSON (cihadturhan/tr-geojson)', 'https://github.com/cihadturhan/tr-geojson', 'Harita'),
+  (12, 'tcmb_anket_2026', 'TCMB Piyasa Katılımcıları Anketi, Aralık 2026 (Borsagündem)', 'https://www.borsagundem.com.tr/tcmb-anketinde-yil-sonu-enflasyon-beklentisi-geriledi-2027-faiz-ve-dolar-tahmini-yukseldi', 'Senaryo analizi: 2026 sonu TÜFE %29,93, 12 ay sonrası TÜFE %24,11 beklentisi');
 INSERT INTO `veri_setleri` (`id`, `kod`, `ad`, `tablo_adi`, `aciklama`) VALUES
   (1, 'il_cografya', 'İller, bölgeler ve nüfus', 'iller', '81 il, 7 coğrafi bölge, TÜİK ADNKS 2023 nüfusu, il merkez koordinatları'),
   (2, 'yillik_hacim', 'Yıllık e-ticaret hacmi', 'yillik_eticaret', '2019-2025 genel e-ticaret hacmi ve resmi büyüme oranları'),
   (3, 'il_talep', 'İl bazında e-ticaret talebi', 'il_eticaret', 'Alıcı illere göre hacim payı (9 il resmi, diğerleri tahmin) ve büyüme tahmini'),
-  (4, 'bolge_tercih', 'Bölgelerin kategori tercihleri', 'bolge_kategori_tercihleri', 'Bölgede en çok satan ürün ve ilişkili kategori'),
+  (4, 'bolge_urun', 'Bölgelerin ürün tercihleri', 'bolge_urun_tercihleri', 'Bölgede en çok satan ürün (haritadaki il kartı)'),
   (5, 'aylik_talep', 'Aylık talep endeksi', 'aylik_talep_endeksi', 'BKM reel kartlı ödeme endeksi ve e-ticaretin aylık ticaret payı'),
   (6, 'odeme', 'Ödeme yöntemi payları', 'odeme_yontemi_paylari', 'Ödeme yöntemlerinin e-ticaret hacmindeki payı'),
   (7, 'kampanya', 'Kampanya ve özel dönemler', 'kampanya_donemleri', 'Efsane Kasım, Ramazan, bayramlar ve sezon geçişleri'),
   (8, 'il_lojistik', 'İl bazında lojistik', 'il_lojistik', 'Teslim süresi ve kargo maliyet endeksi (Türkiye ortalaması 42,2 saat resmi; il kırılımı tahmin)'),
   (9, 'teslimat_noktasi', 'Teslimat noktaları', 'il_teslimat_noktalari', 'Gel-Al noktası ve akıllı dolapların il dağılımı (toplamlar resmi, il kırılımı tahmin)'),
   (10, 'il_satici', 'Satıcı ve üretim', 'il_satici_uretim', 'Satıcı sayısı (bölge payları resmi) ve faaliyet illerine göre ihracat'),
-  (11, 'kategori', 'Kategoriler', 'kategoriler', 'Kategori hacmi, iade, komisyon ve büyüme'),
-  (12, 'kategori_sezon', 'Kategori sezon katsayıları', 'kategori_sezon', 'Her kategorinin aylık talep katsayısı (1,00 = yıllık ortalama)'),
-  (13, 'senaryo_modeli', 'Senaryo modeli', 'model_varsayimlari', 'What-if kaydırıcıları, piyasa senaryoları ve model sabitleri');
+  (11, 'senaryo_modeli', 'Senaryo modeli', 'model_varsayimlari', 'What-if kaydırıcıları, piyasa senaryoları ve model sabitleri');
 INSERT INTO `veri_seti_kaynaklari` (`veri_seti_id`, `kaynak_id`) VALUES
   (1, 6),
-  (1, 12),
+  (1, 11),
   (2, 1),
   (2, 2),
   (3, 1),
@@ -677,33 +645,26 @@ INSERT INTO `veri_seti_kaynaklari` (`veri_seti_id`, `kaynak_id`) VALUES
   (10, 8),
   (10, 7),
   (10, 1),
-  (11, 1),
-  (11, 11),
-  (12, 4),
-  (13, 13),
-  (13, 1);
+  (11, 12),
+  (11, 1);
 INSERT INTO `karar_sorusu_veri_setleri` (`soru_kodu`, `veri_seti_id`) VALUES
   ('ORTAK', 1),
   ('ORTAK', 2),
   ('S1', 2),
   ('S1', 3),
   ('S1', 4),
-  ('S5', 4),
+  ('S3', 4),
   ('S2', 5),
   ('S2', 6),
   ('S2', 7),
   ('S3', 8),
   ('S3', 9),
   ('S4', 10),
-  ('S5', 11),
-  ('S2', 12),
-  ('S5', 12),
-  ('ORTAK', 13),
-  ('S1', 13),
-  ('S2', 13),
-  ('S3', 13),
-  ('S4', 13),
-  ('S5', 13);
+  ('ORTAK', 11),
+  ('S1', 11),
+  ('S2', 11),
+  ('S3', 11),
+  ('S4', 11);
 
 -- C. Pazar ve talep
 INSERT INTO `yillik_eticaret` (`yil`, `hacim_milyar_tl`, `buyume_orani`) VALUES
@@ -1127,144 +1088,33 @@ INSERT INTO `il_satici_uretim` (`plaka`, `yil`, `satici_sayisi`, `ihracat_milyon
   (79, 2025, 258, 17, 'tahmin'),
   (80, 2025, 1059, 68.8, 'tahmin'),
   (81, 2025, 584, 45, 'tahmin');
+INSERT INTO `bolge_urun_tercihleri` (`bolge_id`, `sira`, `en_cok_satan_urun`, `donem`) VALUES
+  (1, 1, 'Elbise', '2025 ilk yarı'),
+  (2, 1, 'Elbise', '2025 ilk yarı'),
+  (3, 1, 'Telefon kılıfı', '2025 ilk yarı'),
+  (4, 1, 'Parfüm', '2025 ilk yarı'),
+  (5, 1, 'Çorap', '2025 ilk yarı'),
+  (6, 1, 'Telefon kılıfı', '2025 ilk yarı'),
+  (7, 1, 'Parfüm', '2025 ilk yarı');
 
--- E. Kategori
-INSERT INTO `kategoriler` (`id`, `ad`, `hacim_milyar_tl`, `hacim_veri_turu`, `iade_orani`, `iade_veri_turu`, `komisyon_orani`, `buyume_orani`, `eticaret_payi`) VALUES
-  (1, 'Giyim, Ayakkabı & Aksesuar', 428.7, 'resmi', 21.6, 'resmi', 21, 46, 25.4),
-  (2, 'Elektronik', 304.34, 'resmi', 12, 'resmi', 8, 44, 38.6),
-  (3, 'Kozmetik & Kişisel Bakım', 118, 'tahmin', 6.5, 'tahmin', 16.5, 63, NULL),
-  (4, 'Ev & Yaşam / Mobilya', 176, 'tahmin', 9, 'tahmin', 17, 57, NULL),
-  (5, 'Beyaz Eşya', 142, 'tahmin', 7.2, 'resmi', 9.5, 41, 35.3),
-  (6, 'Spor & Outdoor', 68, 'tahmin', 11.4, 'resmi', 18, 55, 35.7),
-  (7, 'Süpermarket & Gıda', 210, 'tahmin', 3, 'tahmin', 9, 56, 5),
-  (8, 'Anne & Bebek', 46, 'tahmin', 8, 'tahmin', 15, 50, NULL);
-INSERT INTO `kategori_sezon` (`kategori_id`, `ay`, `katsayi`) VALUES
-  (1, 1, 0.82),
-  (1, 2, 0.8),
-  (1, 3, 1.08),
-  (1, 4, 1.12),
-  (1, 5, 1.05),
-  (1, 6, 0.92),
-  (1, 7, 0.88),
-  (1, 8, 0.9),
-  (1, 9, 1.1),
-  (1, 10, 1.12),
-  (1, 11, 1.25),
-  (1, 12, 0.96),
-  (2, 1, 0.86),
-  (2, 2, 0.82),
-  (2, 3, 0.92),
-  (2, 4, 0.94),
-  (2, 5, 0.96),
-  (2, 6, 0.95),
-  (2, 7, 0.94),
-  (2, 8, 0.98),
-  (2, 9, 1.02),
-  (2, 10, 1),
-  (2, 11, 1.45),
-  (2, 12, 1.16),
-  (3, 1, 0.9),
-  (3, 2, 0.98),
-  (3, 3, 1.12),
-  (3, 4, 1.02),
-  (3, 5, 1.08),
-  (3, 6, 0.95),
-  (3, 7, 0.92),
-  (3, 8, 0.9),
-  (3, 9, 0.95),
-  (3, 10, 0.98),
-  (3, 11, 1.18),
-  (3, 12, 1.02),
-  (4, 1, 0.88),
-  (4, 2, 0.86),
-  (4, 3, 1.06),
-  (4, 4, 1.08),
-  (4, 5, 1.04),
-  (4, 6, 0.98),
-  (4, 7, 0.94),
-  (4, 8, 1.02),
-  (4, 9, 1.1),
-  (4, 10, 1),
-  (4, 11, 1.12),
-  (4, 12, 0.92),
-  (5, 1, 0.84),
-  (5, 2, 0.82),
-  (5, 3, 0.98),
-  (5, 4, 0.96),
-  (5, 5, 1.04),
-  (5, 6, 1.1),
-  (5, 7, 1.06),
-  (5, 8, 0.98),
-  (5, 9, 0.94),
-  (5, 10, 0.96),
-  (5, 11, 1.36),
-  (5, 12, 0.96),
-  (6, 1, 0.86),
-  (6, 2, 0.84),
-  (6, 3, 0.96),
-  (6, 4, 1.08),
-  (6, 5, 1.18),
-  (6, 6, 1.2),
-  (6, 7, 1.06),
-  (6, 8, 0.98),
-  (6, 9, 1),
-  (6, 10, 0.92),
-  (6, 11, 1.04),
-  (6, 12, 0.88),
-  (7, 1, 0.96),
-  (7, 2, 0.94),
-  (7, 3, 1.14),
-  (7, 4, 1.02),
-  (7, 5, 0.98),
-  (7, 6, 1),
-  (7, 7, 0.98),
-  (7, 8, 0.98),
-  (7, 9, 0.98),
-  (7, 10, 1),
-  (7, 11, 1.04),
-  (7, 12, 0.98),
-  (8, 1, 0.94),
-  (8, 2, 0.92),
-  (8, 3, 0.98),
-  (8, 4, 1),
-  (8, 5, 1.02),
-  (8, 6, 0.98),
-  (8, 7, 0.98),
-  (8, 8, 1),
-  (8, 9, 1.04),
-  (8, 10, 1.02),
-  (8, 11, 1.16),
-  (8, 12, 0.96);
-INSERT INTO `bolge_kategori_tercihleri` (`bolge_id`, `kategori_id`, `sira`, `en_cok_satan_urun`, `donem`) VALUES
-  (1, 1, 1, 'Elbise', '2025 ilk yarı'),
-  (2, 1, 1, 'Elbise', '2025 ilk yarı'),
-  (3, 2, 1, 'Telefon kılıfı', '2025 ilk yarı'),
-  (4, 3, 1, 'Parfüm', '2025 ilk yarı'),
-  (5, 1, 1, 'Çorap', '2025 ilk yarı'),
-  (6, 2, 1, 'Telefon kılıfı', '2025 ilk yarı'),
-  (7, 3, 1, 'Parfüm', '2025 ilk yarı');
-
--- F. Senaryo
+-- E. Senaryo
 INSERT INTO `piyasa_senaryolari` (`kod`, `ad`, `sira`, `reel_buyume`, `talep_carpani`, `lojistik_iyilesme`, `satici_buyume`, `satici_esneklik`, `aciklama`) VALUES
   ('kotumser', 'Kötümser', 1, 4, 0.85, 1, 8, 0.7, 'Talep yavaşlar: reel büyüme %4, tüketici kampanyalara ve reklama daha az tepki verir, lojistik iyileşme durur.'),
   ('baz', 'Baz', 2, 10, 1, 4.2, 15, 1, 'Son yılların eğilimi sürer: reel büyüme %10, teslim süresi yılda %4,2 kısalır (ETBİS 2023-2025 eğilimi).'),
   ('iyimser', 'İyimser', 3, 16, 1.15, 6, 22, 1.3, '2025 temposu korunur: reel büyüme %16 (2025 gerçekleşmesi), talep ve satıcı katılımı güçlü.');
-INSERT INTO `senaryo_parametreleri` (`id`, `soru_kodu`, `anahtar`, `ad`, `birim`, `tip`, `min_deger`, `max_deger`, `adim`, `varsayilan`, `aciklama`) VALUES
-  (1, 'ORTAK', 'enflasyon', 'Yıllık enflasyon (TÜFE) varsayımı', '%', 'aralik', 10, 45, 0.5, 24.1, 'TCMB Piyasa Katılımcıları Anketi Aralık 2026: 12 ay sonrası TÜFE beklentisi %24,11. Nominal büyüme = (1 + enflasyon) × (1 + reel büyüme) − 1.'),
-  (2, 'S1', 'aylik_butce', 'Aylık reklam bütçesi', 'mn ₺', 'aralik', 100, 3000, 50, 800, 'Dijital reklam bütçesinin aylık toplamı.'),
-  (3, 'S1', 'anadolu_payi', 'Bütçenin Anadolu\'ya (78 il) ayrılan payı', '%', 'aralik', 0, 100, 5, 40, 'Kalanı İstanbul, Ankara ve İzmir için kullanılır.'),
-  (4, 'S2', 'indirim_orani', 'Kampanya dönemi ortalama indirim', '%', 'aralik', 0, 40, 1, 15, 'Efsane Kasım, Ramazan, bayram ve özel günlerde kampanyalı ürünlerdeki ortalama indirim.'),
-  (5, 'S2', 'platform_katkisi', 'İndirimin platformca karşılanan kısmı', '%', 'aralik', 0, 100, 5, 30, 'Kalan kısmı satıcı karşılar.'),
-  (6, 'S2', 'bnpl_payi', 'Alışveriş kredisi / BNPL ödeme payı', '%', 'aralik', 2, 20, 0.5, 4.8, 'Bugün \'Diğer (cüzdan, BNPL vb.)\' payı %4,8 (ETBİS 2025).'),
-  (7, 'S3', 'yeni_gelal', 'Yeni Gel-Al noktası', 'adet', 'aralik', 0, 6000, 250, 1500, 'Bugün 10.000 nokta. Noktalar 12 ayda eşit hızla açılır; nüfusu ve teslim süresi yüksek illere daha çok nokta düşer.'),
-  (8, 'S3', 'yeni_dolap', 'Yeni akıllı teslimat dolabı', 'adet', 'aralik', 0, 1500, 50, 300, 'Bugün 26 ilde 1.800 dolap. Bir dolap 2 Gel-Al noktası kapasitesinde sayılır.'),
-  (9, 'S3', 'express_il', 'Trendyol Express ağına eklenen il', 'il', 'aralik', 0, 30, 1, 5, 'Teslim süresi en uzun illerden başlayarak ağa eklenen il sayısı.'),
-  (10, 'S4', 'komisyon_indirimi', 'Hedef illerde komisyon indirimi', 'puan', 'aralik', 0, 10, 0.5, 3, 'Teşvik süresince hedef illerdeki tüm satıcılara uygulanır.'),
-  (11, 'S4', 'tesvik_suresi', 'Teşvik süresi', 'ay', 'aralik', 3, 12, 1, 6, 'İndirimin uygulandığı ay sayısı.'),
-  (12, 'S4', 'oran_esigi', 'Hedef il eşiği (üretim payı / satıcı payı)', '×', 'aralik', 1, 3, 0.1, 1.5, 'Bu oranın üzerindeki iller hedef kabul edilir (üretim payı %0,5 ve üzeri).'),
-  (13, 'S5', 'kategori_id', 'İncelenen kategori', '', 'kategori', 1, 8, 1, 3, 'Aşağıdaki iki varsayım yalnızca bu kategoriye uygulanır.'),
-  (14, 'S5', 'buyume_sapmasi', 'Kategori büyümesinde sapma', 'puan', 'aralik', -20, 20, 1, 0, 'Kategorinin beklenen yıllık büyümesine eklenen / çıkarılan puan.'),
-  (15, 'S5', 'iade_degisimi', 'İade oranında değişim', 'puan', 'aralik', -5, 5, 0.5, 0, 'Örneğin beden rehberi veya ürün videosu ile iadenin azalması.');
+INSERT INTO `senaryo_parametreleri` (`id`, `soru_kodu`, `anahtar`, `ad`, `birim`, `olcek`, `min_deger`, `max_deger`, `adim`, `varsayilan`, `aciklama`) VALUES
+  (1, 'ORTAK', 'enflasyon', 'Yıllık enflasyon (TÜFE) varsayımı', '%', 'oran', 10, 45, 0.5, 24.1, 'TCMB Piyasa Katılımcıları Anketi Aralık 2026: 12 ay sonrası TÜFE beklentisi %24,11. Nominal büyüme = (1 + enflasyon) × (1 + reel büyüme) − 1.'),
+  (2, 'S1', 'aylik_butce', 'Aylık reklam bütçesi', 'mn ₺', 'mutlak', 100, 3000, 50, 800, 'Dijital reklam bütçesinin aylık toplamı.'),
+  (3, 'S1', 'anadolu_payi', 'Bütçenin Anadolu\'ya (78 il) ayrılan payı', '%', 'oran', 0, 100, 5, 40, 'Kalanı İstanbul, Ankara ve İzmir için kullanılır.'),
+  (4, 'S2', 'indirim_orani', 'Kampanya dönemi ortalama indirim', '%', 'oran', 0, 40, 1, 15, 'Efsane Kasım, Ramazan, bayram ve özel günlerde kampanyalı ürünlerdeki ortalama indirim.'),
+  (5, 'S2', 'platform_katkisi', 'İndirimin platformca karşılanan kısmı', '%', 'oran', 0, 100, 5, 30, 'Kalan kısmı satıcı karşılar.'),
+  (6, 'S2', 'bnpl_payi', 'Alışveriş kredisi / BNPL ödeme payı', '%', 'oran', 2, 20, 0.5, 4.8, 'Bugün \'Diğer (cüzdan, BNPL vb.)\' payı %4,8 (ETBİS 2025).'),
+  (7, 'S3', 'yeni_gelal', 'Yeni Gel-Al noktası', 'adet', 'mutlak', 0, 6000, 250, 1500, 'Bugün 10.000 nokta. Noktalar 12 ayda eşit hızla açılır; nüfusu ve teslim süresi yüksek illere daha çok nokta düşer.'),
+  (8, 'S3', 'yeni_dolap', 'Yeni akıllı teslimat dolabı', 'adet', 'mutlak', 0, 1500, 50, 300, 'Bugün 26 ilde 1.800 dolap. Bir dolap 2 Gel-Al noktası kapasitesinde sayılır.'),
+  (9, 'S3', 'express_il', 'Trendyol Express ağına eklenen il', 'il', 'mutlak', 0, 30, 1, 5, 'Teslim süresi en uzun illerden başlayarak ağa eklenen il sayısı.'),
+  (10, 'S4', 'komisyon_indirimi', 'Hedef illerde komisyon indirimi', 'puan', 'oran', 0, 10, 0.5, 3, 'Teşvik süresince hedef illerdeki tüm satıcılara uygulanır.'),
+  (11, 'S4', 'tesvik_suresi', 'Teşvik süresi', 'ay', 'oran', 3, 12, 1, 6, 'İndirimin uygulandığı ay sayısı.'),
+  (12, 'S4', 'oran_esigi', 'Hedef il eşiği (üretim payı / satıcı payı)', '×', 'oran', 1, 3, 0.1, 1.5, 'Bu oranın üzerindeki iller hedef kabul edilir (üretim payı %0,5 ve üzeri).');
 INSERT INTO `model_varsayimlari` (`soru_kodu`, `anahtar`, `deger`, `birim`, `aciklama`) VALUES
   ('ORTAK', 'hacim_2026_buyume', 40, '%', '2026 nominal e-ticaret büyümesi tahmini (2026 sonu TÜFE beklentisi %29,9 + reel ≈ %8). Projeksiyonun başlangıç seviyesi.'),
   ('ORTAK', 'trendyol_payi', 20, '%', 'Trendyol\'un genel e-ticaret hacmindeki payı (tahmin; genel hacim hizmet ve seyahati de kapsar).'),
@@ -1276,6 +1126,7 @@ INSERT INTO `model_varsayimlari` (`soru_kodu`, `anahtar`, `deger`, `birim`, `aci
   ('S2', 'esneklik', 1.5, '×', '1 puan indirimin kampanyalı ürünlerde yarattığı talep artışı (%).'),
   ('S2', 'katilim', 35, '%', 'Kampanya günlerinde satışların kampanyalı ürünlerden gelen kısmı.'),
   ('S2', 'bnpl_etkisi', 0.4, '%', 'BNPL ödeme payındaki her 1 puan artışın toplam satışa etkisi.'),
+  ('S2', 'net_komisyon', 12.42, '%', 'Ek satıştan platforma kalan ortalama komisyon (iadeler düşüldükten sonra).'),
   ('S3', 'gelal_tavan', 40, '%', 'Gel-Al ve dolapla teslim alınan siparişlerin ulaşabileceği en yüksek pay.'),
   ('S3', 'teslim_etkisi', 35, '%', 'Gel-Al\'a kayan siparişlerde teslim süresindeki kısalma.'),
   ('S3', 'maliyet_etkisi', 30, '%', 'Gel-Al\'a kayan siparişlerde kargo maliyetindeki düşüş.'),
@@ -1288,17 +1139,19 @@ INSERT INTO `model_varsayimlari` (`soru_kodu`, `anahtar`, `deger`, `birim`, `aci
   ('S4', 'olgunlasma', 3, 'ay', 'Yeni satıcının satışlarının oturma süresi.'),
   ('S4', 'ort_komisyon', 15, '%', 'Ortalama komisyon oranı.'),
   ('S4', 'edinme_maliyeti', 15, 'bin ₺', 'Teşvikle gelen satıcı başına kazanım maliyeti (eğitim, hesap yöneticisi, reklam kredisi).');
-INSERT INTO `senaryolar` (`id`, `soru_kodu`, `ad`, `piyasa_kodu`, `aciklama`, `olusturan_id`) VALUES
-  (1, 'S1', 'Bütçenin %60\'ı Anadolu\'ya', 'baz', 'Aylık 800 mn ₺', 1),
-  (2, 'S1', 'Bütçenin %25\'i Anadolu\'ya', 'baz', 'Aylık 800 mn ₺', 1),
-  (3, 'S2', 'Derin indirim, platform katkısı yüksek', 'baz', NULL, 1),
-  (4, 'S2', 'Hafif indirim + BNPL yaygınlaşır', 'baz', NULL, 1),
-  (5, 'S3', '3.000 Gel-Al noktası', 'baz', NULL, 1),
-  (6, 'S3', '1.000 nokta + 600 dolap + 10 Express ili', 'baz', NULL, 1),
-  (7, 'S4', '3 puan indirim, 6 ay', 'baz', NULL, 1),
-  (8, 'S4', '5 puan indirim, 12 ay', 'baz', NULL, 1),
-  (9, 'S5', 'Kozmetik büyümesi +10 puan', 'baz', NULL, 1),
-  (10, 'S5', 'Giyimde iade 4 puan azalır', 'baz', NULL, 1);
+INSERT INTO `senaryolar` (`id`, `soru_kodu`, `ad`, `piyasa_kodu`, `bolge_id`, `plaka`, `aciklama`, `olusturan_id`) VALUES
+  (1, 'S1', 'Bütçenin %60\'ı Anadolu\'ya', 'baz', NULL, NULL, 'Aylık 800 mn ₺', 1),
+  (2, 'S1', 'Bütçenin %25\'i Anadolu\'ya', 'baz', NULL, NULL, 'Aylık 800 mn ₺', 1),
+  (3, 'S2', 'Derin indirim, platform katkısı yüksek', 'baz', NULL, NULL, NULL, 1),
+  (4, 'S2', 'Hafif indirim + BNPL yaygınlaşır', 'baz', NULL, NULL, NULL, 1),
+  (5, 'S3', '3.000 Gel-Al noktası', 'baz', NULL, NULL, NULL, 1),
+  (6, 'S3', '1.000 nokta + 600 dolap + 10 Express ili', 'baz', NULL, NULL, NULL, 1),
+  (7, 'S4', '3 puan indirim, 6 ay', 'baz', NULL, NULL, NULL, 1),
+  (8, 'S4', '5 puan indirim, 12 ay', 'baz', NULL, NULL, NULL, 1),
+  (9, 'S3', 'Doğu Anadolu: 14 ilin tümü Express ağına', 'baz', 6, NULL, NULL, 1),
+  (10, 'S3', 'Güneydoğu Anadolu: 500 Gel-Al noktası', 'baz', 7, NULL, NULL, 1),
+  (11, 'S4', 'Karadeniz: 5 puan indirim, 12 ay', 'baz', 5, NULL, NULL, 1),
+  (12, 'S4', 'Akdeniz: 5 puan indirim, 12 ay', 'baz', 4, NULL, NULL, 1);
 INSERT INTO `senaryo_parametre_degerleri` (`senaryo_id`, `parametre_id`, `deger`) VALUES
   (1, 1, 24.1),
   (1, 2, 800),
@@ -1331,13 +1184,21 @@ INSERT INTO `senaryo_parametre_degerleri` (`senaryo_id`, `parametre_id`, `deger`
   (8, 11, 12),
   (8, 12, 1.5),
   (9, 1, 24.1),
-  (9, 13, 3),
-  (9, 14, 10),
-  (9, 15, 0),
+  (9, 7, 0),
+  (9, 8, 0),
+  (9, 9, 14),
   (10, 1, 24.1),
-  (10, 13, 1),
-  (10, 14, 0),
-  (10, 15, -4);
+  (10, 7, 500),
+  (10, 8, 0),
+  (10, 9, 0),
+  (11, 1, 24.1),
+  (11, 10, 5),
+  (11, 11, 12),
+  (11, 12, 1.5),
+  (12, 1, 24.1),
+  (12, 10, 5),
+  (12, 11, 12),
+  (12, 12, 1.5);
 
 -- =====================================================================
 -- GÖRÜNÜMLER (VIEW)
@@ -1345,8 +1206,8 @@ INSERT INTO `senaryo_parametre_degerleri` (`senaryo_id`, `parametre_id`, `deger`
 
 -- İl karnesi: coğrafya + talep + lojistik + teslimat noktaları + satıcı/üretim (en güncel yıl)
 CREATE VIEW v_il_ozet AS
-SELECT i.plaka, i.ad, b.ad AS bolge, i.nufus, i.buyuksehir,
-       bkt.en_cok_satan_urun AS favori_urun, k.ad AS favori_kategori,
+SELECT i.plaka, i.ad, b.id AS bolge_id, b.ad AS bolge, i.nufus, i.buyuksehir,
+       bu.en_cok_satan_urun AS favori_urun,
        e.pazar_payi,
        ROUND(e.pazar_payi / 100 * y.hacim_milyar_tl, 2) AS hacim_milyar_tl,
        ROUND(e.pazar_payi / 100 * y.hacim_milyar_tl * 1e9 / i.nufus, 0) AS kisi_basi_tl,
@@ -1360,8 +1221,7 @@ JOIN il_eticaret e          ON e.plaka = i.plaka AND e.yil = (SELECT MAX(yil) FR
 JOIN yillik_eticaret y      ON y.yil = e.yil
 JOIN il_lojistik l          ON l.plaka = i.plaka AND l.yil = e.yil
 JOIN il_satici_uretim s     ON s.plaka = i.plaka AND s.yil = e.yil
-LEFT JOIN bolge_kategori_tercihleri bkt ON bkt.bolge_id = b.id AND bkt.sira = 1
-LEFT JOIN kategoriler k     ON k.id = bkt.kategori_id
+LEFT JOIN bolge_urun_tercihleri bu ON bu.bolge_id = b.id AND bu.sira = 1
 LEFT JOIN il_teslimat_noktalari tg ON tg.plaka = i.plaka AND tg.nokta_turu_id = 1
 LEFT JOIN il_teslimat_noktalari td ON td.plaka = i.plaka AND td.nokta_turu_id = 2;
 
@@ -1404,20 +1264,14 @@ FROM odeme_yontemleri o
 JOIN odeme_yontemi_paylari p ON p.odeme_yontemi_id = o.id
 WHERE p.yil = (SELECT MAX(yil) FROM odeme_yontemi_paylari);
 
--- S2: Kampanya takvimi; başladığı ayda sezonu en güçlü kategori
+-- S2: Kampanya takvimi (süre ve başladığı ay)
 CREATE VIEW v_kampanya_takvimi AS
 SELECT d.id, d.ad, d.tur_kodu, kt.ad AS tur, d.baslangic, d.bitis,
        DATEDIFF(d.bitis, d.baslangic) + 1 AS sure_gun,
-       MONTH(d.baslangic) AS ay, a.ad AS ay_adi,
-       ks.kategori AS sezonu_guclu_kategori, ks.katsayi AS kategori_katsayi, d.aciklama
+       MONTH(d.baslangic) AS ay, a.ad AS ay_adi, d.aciklama
 FROM kampanya_donemleri d
 JOIN kampanya_turleri kt ON kt.kod = d.tur_kodu
-JOIN aylar a ON a.no = MONTH(d.baslangic)
-LEFT JOIN (
-  SELECT s.ay, k.ad AS kategori, s.katsayi,
-         ROW_NUMBER() OVER (PARTITION BY s.ay ORDER BY s.katsayi DESC, k.id) AS sira
-  FROM kategori_sezon s JOIN kategoriler k ON k.id = s.kategori_id
-) ks ON ks.ay = MONTH(d.baslangic) AND ks.sira = 1;
+JOIN aylar a ON a.no = MONTH(d.baslangic);
 
 -- S3: Lojistik görünümü; Türkiye hacim ağırlıklı ortalamasına göre teslim farkı
 CREATE VIEW v_lojistik_il AS
@@ -1439,24 +1293,11 @@ FROM (
   FROM v_il_ozet v
 ) x;
 
--- S5: Net katkı = komisyon x (1 - iade oranı): satılan 100 TL'den platforma kalan pay
-CREATE VIEW v_kategori_matris AS
-SELECT k.id, k.ad, k.hacim_milyar_tl, k.buyume_orani, k.komisyon_orani, k.iade_orani,
-       k.hacim_veri_turu AS veri_turu, k.iade_veri_turu, k.eticaret_payi,
-       ROUND(k.hacim_milyar_tl / SUM(k.hacim_milyar_tl) OVER () * 100, 1) AS hacim_payi,
-       ROUND(k.komisyon_orani * (1 - k.iade_orani / 100), 2) AS net_katki
-FROM kategoriler k;
-
--- S5: Kategori x ay sezon tablosu (ay adlarıyla)
-CREATE VIEW v_kategori_sezon AS
-SELECT s.kategori_id, k.ad AS kategori, s.ay, a.ad AS ay_adi, a.ceyrek, s.katsayi
-FROM kategori_sezon s
-JOIN kategoriler k ON k.id = s.kategori_id
-JOIN aylar a ON a.no = s.ay;
-
 -- Kayıtlı senaryolar; parametreler ara tablodan JSON nesnesi olarak birleştirilir
 CREATE VIEW v_senaryolar AS
 SELECT s.id, s.soru_kodu AS soru, ks.baslik AS soru_basligi, s.ad, s.piyasa_kodu, p.ad AS piyasa_adi,
+       CASE WHEN s.plaka IS NOT NULL THEN CONCAT('I', s.plaka) WHEN s.bolge_id IS NOT NULL THEN CONCAT('B', s.bolge_id) ELSE 'TR' END AS kapsam_kodu,
+       COALESCE(i.ad, b.ad, 'Türkiye geneli') AS kapsam_adi,
        COALESCE((SELECT JSON_OBJECTAGG(sp.anahtar, d.deger)
                  FROM senaryo_parametre_degerleri d
                  JOIN senaryo_parametreleri sp ON sp.id = d.parametre_id
@@ -1465,15 +1306,21 @@ SELECT s.id, s.soru_kodu AS soru, ks.baslik AS soru_basligi, s.ad, s.piyasa_kodu
 FROM senaryolar s
 JOIN karar_sorulari ks     ON ks.kod = s.soru_kodu
 JOIN piyasa_senaryolari p  ON p.kod = s.piyasa_kodu
-JOIN yoneticiler y         ON y.id = s.olusturan_id;
+JOIN yoneticiler y         ON y.id = s.olusturan_id
+LEFT JOIN bolgeler b       ON b.id = s.bolge_id
+LEFT JOIN iller i          ON i.plaka = s.plaka;
 
 -- Kayıtlı senaryoların kaydırıcı değerleri (uzun biçim): varsayılandan sapma
+-- Bölge / il senaryolarında mutlak (adet) kaydırıcıların varsayılanı bölgeye göre ölçeklendiği için fark NULL'dır
 CREATE VIEW v_senaryo_parametre_degerleri AS
-SELECT s.id AS senaryo_id, s.ad AS senaryo, s.soru_kodu AS soru, sp.anahtar, sp.ad AS parametre, sp.birim,
-       d.deger, sp.varsayilan, ROUND(d.deger - sp.varsayilan, 2) AS varsayilandan_fark
+SELECT s.id AS senaryo_id, s.ad AS senaryo, s.soru_kodu AS soru, COALESCE(i.ad, b.ad, 'Türkiye geneli') AS kapsam,
+       sp.anahtar, sp.ad AS parametre, sp.birim, d.deger, sp.varsayilan,
+       CASE WHEN sp.olcek = 'oran' OR (s.bolge_id IS NULL AND s.plaka IS NULL) THEN ROUND(d.deger - sp.varsayilan, 2) END AS varsayilandan_fark
 FROM senaryo_parametre_degerleri d
 JOIN senaryolar s ON s.id = d.senaryo_id
-JOIN senaryo_parametreleri sp ON sp.id = d.parametre_id;
+JOIN senaryo_parametreleri sp ON sp.id = d.parametre_id
+LEFT JOIN bolgeler b ON b.id = s.bolge_id
+LEFT JOIN iller i    ON i.plaka = s.plaka;
 
 -- Yönetici listesi: rol, yetkiler, son başarılı giriş, son 30 günde hatalı deneme, kayıtlı senaryo
 CREATE VIEW v_yoneticiler AS
@@ -1506,8 +1353,4 @@ SELECT 'İl ihracatı', 'il_satici_uretim', SUM(ihracat_veri_turu = 'resmi'), SU
 UNION ALL
 SELECT 'İl teslim süresi', 'il_lojistik', SUM(veri_turu = 'resmi'), SUM(veri_turu = 'tahmin'), COUNT(*) FROM il_lojistik
 UNION ALL
-SELECT 'İl teslimat noktası', 'il_teslimat_noktalari', SUM(veri_turu = 'resmi'), SUM(veri_turu = 'tahmin'), COUNT(*) FROM il_teslimat_noktalari
-UNION ALL
-SELECT 'Kategori hacmi', 'kategoriler', SUM(hacim_veri_turu = 'resmi'), SUM(hacim_veri_turu = 'tahmin'), COUNT(*) FROM kategoriler
-UNION ALL
-SELECT 'Kategori iade oranı', 'kategoriler', SUM(iade_veri_turu = 'resmi'), SUM(iade_veri_turu = 'tahmin'), COUNT(*) FROM kategoriler;
+SELECT 'İl teslimat noktası', 'il_teslimat_noktalari', SUM(veri_turu = 'resmi'), SUM(veri_turu = 'tahmin'), COUNT(*) FROM il_teslimat_noktalari;
