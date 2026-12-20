@@ -21,7 +21,7 @@ Panel, proje formundaki **karar sorularına** göre kurulmuştur (S1-S4). Sistem
 1. **Varsayımları değiştirin:** (S3 ve S4'te önce planın uygulanacağı bölge ya da il) 2-3 kaydırıcı, piyasa durumu (Kötümser / Baz / İyimser), hızlı denemeler (örnek değerler)
 2. **3 sonuç kartı:** 6 ay ve 12 ay değeri, varsayılana göre fark, piyasa aralığı
 3. **"Ne değişti?"** özeti: bir kaydırıcı değiştiğinde görünür
-4. **Grafikler:** 12 aylık seyir (çizgi; S4'te 6. ve 12. ay toplamı, varsayılan ve seçim yan yana, çubuk), piyasa iyi ya da kötü giderse (çubuk), ekrana özel ayrıntı · S3 ve S4'te ayrıca **bölge grafikleri** (aşağıda)
+4. **Grafikler:** 12 aylık seyir (çizgi; S4'te ay ay toplam, varsayılan ve seçim yan yana, çubuk), piyasa iyi ya da kötü giderse (çubuk), ekrana özel ayrıntı · S3 ve S4'te ayrıca **bölge grafikleri** (aşağıda)
 5. **Modelin varsayımları** tablosu (şeffaflık)
 
 | # | Karar sorusu | Bilgi Sistemi grafikleri | What-if kaydırıcıları | What-if sonuçları (6 / 12 ay) |
@@ -35,8 +35,8 @@ Panel, proje formundaki **karar sorularına** göre kurulmuştur (S1-S4). Sistem
 
 Lojistik ve satıcı kararları Türkiye geneli, 7 bölgeden biri ya da tek bir il için kurulur; hesap il il yapılır, bölge sonucu illerinin toplamıdır. Reklam (S1) ve kampanya (S2) senaryoları Türkiye geneli içindir.
 
-- **Kaydırıcılar bölgeye göre ölçeklenir:** adetlerin (Gel-Al, dolap, Express ili) aralığı ve varsayılanı bölgenin büyüklüğünden gelir; oranlar (indirim, süre, eşik) her yerde aynıdır.
-- **Satıcı açığı olmayan yerler:** Doğu Anadolu'da üretim payı satıcı payını aşan il yoktur. Burada indirim bölgenin tüm illerine uygulanır ve teşvik, doğal satıcı kazanımını hızlandırır (`dogal_artis`, tahmin). Tek il seçildiğinde de aynı kural geçerlidir.
+- **Kaydırıcılar bölgeye göre ölçeklenir:** adetlerin (Gel-Al, dolap, Express ili) aralığı ve varsayılanı bölgenin büyüklüğünden gelir; oranlar (indirim, süre) her yerde aynıdır. Satıcı planında bölge seçilince indirim bölgenin tüm illerine uygulanır (eşik 0 = tüm iller); eşik yükseltilirse yalnızca üretimi satıcısından büyük iller kalır.
+- **Satıcı açığı olmayan yerler:** üretim payı satıcı payını aşmayan illerde teşvik, doğal satıcı kazanımını hızlandırır (`dogal_artis`, tahmin).
 - **Plan ve genel büyüme:** Türkiye geneli büyümesi, seçilen bölgenin büyümesi ve plan aynı grafikte. S4'te planla gelen ek satış büyümeye eklenir. S3'te planla teslim süresindeki değişim (%) gösterilir; model lojistik yatırımına satış etkisi yüklemez.
 - **12 ayda büyüme:** bölgeler (ilde: bölgenin illeri) ve Türkiye geneli çizgisi. Çubuğa tıklayınca o bölge seçilir.
 - **Planın dağılımı** ve **aynı plan diğer bölgelerde uygulansaydı** karşılaştırması. Sıralama e-ticaret payına göredir; panel bir bölgeyi önermez.

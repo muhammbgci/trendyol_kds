@@ -26,7 +26,7 @@ function mFmt(m, v, isaret = false) {
   if (m.birim === '×') return `${on}${s}×`;
   return `${on}${s}${m.birim ? ' ' + m.birim : ''}`;
 }
-const pFmt = (d, v) => (d.birim === '%' ? `%${fmt(v, d.adim < 1 ? 1 : 0)}` : `${fmt(v, d.adim < 1 ? 1 : 0)}${d.birim ? ' ' + d.birim : ''}`);
+const pFmt = (d, v) => (d.anahtar === 'oran_esigi' && !Number(v) ? 'tüm iller' : d.birim === '%' ? `%${fmt(v, d.adim < 1 ? 1 : 0)}` : `${fmt(v, d.adim < 1 ? 1 : 0)}${d.birim ? ' ' + d.birim : ''}`);
 const ISARETLI = ['net_etki', 'net_komisyon'];
 // Eksen etiketi: küçük değerlerde ondalık, büyüklerde tam sayı
 const eksenFmt = (v) => fmt(v, Number.isInteger(v) ? 0 : Math.abs(v) < 1 ? 2 : Math.abs(v) < 100 ? 1 : 0);
@@ -216,21 +216,26 @@ async function kararBari(hedef, soru) {
     detayCiz();
   }
 
-  // ---- S4: 6. ve 12. ay sonundaki toplam, varsayılan değerler ve yöneticinin seçimi yan yana ----
+  // ---- S4: ay ay toplam (bugünden o ayın sonuna kadar), varsayılan değerler ve yöneticinin seçimi yan yana ----
   const TESVIK_BASLIK = { ek_satici: 'Teşvikle kaç yeni satıcı geliyor?', ek_satis: 'Yeni satıcılar ne kadar satış yapıyor?', net_komisyon: 'Teşvikin net komisyon etkisi ne kadar?' };
   function tesvikOzeti(r, sn, il, m, farkli) {
-    const isaret = ISARETLI.includes(m.anahtar);
+    const isaret = ISARETLI.includes(m.anahtar), sure = durum.p.tesvik_suresi;
+    const toplamlar = (x) => { let t = 0; return x.seyir[m.anahtar].map((v) => (t += v)); };
+    const secim = toplamlar(sn), hepsi = farkli ? [...secim, ...toplamlar(il)] : secim, enBuyuk = Math.max(0, ...hepsi), kucuk = Math.max(...hepsi.map(Math.abs)) < 10;
     $('#' + id('seyirBaslik')).textContent = TESVIK_BASLIK[m.anahtar];
-    $('#' + id('seyirAlt')).textContent = 'Bugünden o ayın sonuna kadarki toplam';
-    const seri = (label, x, renk) => ({ label, data: x.metrikler[m.anahtar], backgroundColor: renk, ...cubuk, maxBarThickness: 90, categoryPercentage: 0.6, barPercentage: 0.9 });
+    $('#' + id('seyirAlt')).textContent = `${m.birim === 'satıcı' ? 'Satıcı' : m.birim} · bugünden o ayın sonuna kadarki toplam`;
+    const seri = (label, x, renk) => ({ label, data: toplamlar(x), backgroundColor: renk, ...cubuk, maxBarThickness: 40, categoryPercentage: 0.8, barPercentage: 0.95 });
     return {
       type: 'bar',
-      data: { labels: [`6. ay sonu (${r.donem.aylar[5]})`, `12. ay sonu (${r.donem.aylar[11]})`],
-        datasets: [...(farkli ? [seri('Varsayılan', il, R.gri)] : []), seri('Sizin seçiminiz', sn, R.tur)] },
-      options: { layout: { padding: { top: 24 } }, animation: { duration: 250 },
-        plugins: { legend: { display: farkli, position: 'top', align: 'start' }, degerEtiketi: { goster: true, metin: (v) => mFmt(m, v, isaret) },
+      data: { labels: r.donem.aylar, datasets: [...(farkli ? [seri('Varsayılan', il, R.gri)] : []), seri('Sizin seçiminiz', sn, R.tur)] },
+      options: { layout: { padding: { top: 24 } }, animation: { duration: 250 }, interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { display: farkli, position: 'bottom' },
+          degerEtiketi: { goster: true, yalnizca: farkli ? 1 : 0, metin: (v) => fmt(v, kucuk ? 1 : 0).replace(/^-(?=[0,]+$)/, '') },
+          dikeyCizgi: { isaretler: sure < 12 && durum.p.komisyon_indirimi > 0 ? [[sure - 0.5, 'Teşvik bitti', R.metin]] : [] },
           tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${mFmt(m, c.raw, isaret)}` } } },
-        scales: { x: { grid: { display: false }, ticks: { font: { size: 13, weight: 600 } } }, y: { display: false, beginAtZero: true, grace: '10%' } } },
+        // 6. ve 12. ay (üstteki kartların ayları) kalın yazılır
+        scales: { x: { grid: { display: false }, ticks: { color: (c) => (c.index === 5 || c.index === 11 ? R.metin : R.metin2), font: (c) => ({ size: 12, weight: c.index === 5 || c.index === 11 ? 700 : 400 }) } },
+          y: { display: false, beginAtZero: true, suggestedMax: enBuyuk * 1.15 } } },
     };
   }
 
@@ -240,7 +245,8 @@ async function kararBari(hedef, soru) {
     const liste = (a) => a.map(kacis).join(', ');
     $('#' + id('hedef')).innerHTML = soru === 'S3' ? (ex.length ? `<b>Express ağına alınan:</b> ${liste(ex)}` : '')
       : il ? (h[0].acik > 0 ? `<b>Üretimine göre eksik satıcı:</b> ${fmt(h[0].acik, 0)}` : `${kacis(r.kapsam.ad)} ilinde üretimine göre satıcı açığı yok`)
-        : !varsayilan.oran_esigi ? `Bu bölgede üretim payı satıcı payını aşan il yok. <b>İndirim bölgenin tümüne uygulanır:</b> ${liste(h.map((x) => x.ad))}`
+        : !('oran_esigi' in varsayilan) ? `Bu bölgede üretim payı satıcı payını aşan il yok. <b>İndirim bölgenin tümüne uygulanır:</b> ${liste(h.map((x) => x.ad))}`
+        : h.length === r.kapsam.il_sayisi ? `<b>İndirim uygulanan iller:</b> ${r.kapsam.tur === 'TR' ? '81 ilin tümü' : `bölgenin ${h.length} ilinin tümü`}`
         : h.length ? `<b>İndirim uygulanan iller:</b> ${liste(h.map((x) => x.ad))}` : 'Bu bölgede oran eşiğinin üzerinde il yok';
   }
 
@@ -302,7 +308,7 @@ async function kararBari(hedef, soru) {
       yatay(cid, liste, [
         { label: '6 ay', data: liste.map((x) => x.metrikler[m.anahtar][0]), backgroundColor: liste.map((x) => (x.kod === k.kod ? '#b9d6f6' : R.gri)), ...cubuk, borderSkipped: false, maxBarThickness: 10 },
         { label: '12 ay', data: liste.map((x) => x.metrikler[m.anahtar][1]), backgroundColor: liste.map((x) => (x.kod === k.kod ? R.mavi : R.tur)), ...cubuk, borderSkipped: false, maxBarThickness: 10 },
-      ], { grace: '6%', plugins: { degerEtiketi: { goster: true, yalnizca: 1, metin: (v) => (v ? fmt(v, m.ondalik > 1 ? 1 : m.ondalik) : null) },
+      ], { grace: '6%', plugins: { degerEtiketi: { goster: true, yalnizca: 1, metin: (v) => fmt(v, m.ondalik > 1 ? 1 : m.ondalik).replace(/^-(?=[0,]+$)/, '') },
         legend: { position: 'top', align: 'start', labels: { generateLabels: () => [{ text: '6 ay', fillStyle: R.gri, strokeStyle: R.gri, pointStyle: 'rectRounded' }, { text: '12 ay', fillStyle: R.tur, strokeStyle: R.tur, pointStyle: 'rectRounded' },
           ...(liste.some((x) => x.kod === k.kod) ? [{ text: `Seçili: ${k.ad}`, fillStyle: R.mavi, strokeStyle: R.mavi, pointStyle: 'rectRounded' }] : [])] } },
         tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${mFmt(m, c.raw, isaret)}` } } } });

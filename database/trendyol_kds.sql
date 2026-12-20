@@ -487,8 +487,8 @@ INSERT INTO `rol_yetkileri` (`rol_id`, `yetki_id`) VALUES
   (2, 2),
   (2, 3);
 INSERT INTO `yoneticiler` (`kullanici_adi`, `ad_soyad`, `sifre_hash`, `rol_id`) VALUES
-  ('admin', 'Pazarlama Direktörü', '$2b$10$ogz.0GyYk2yKgIL/lH5jDe/92ARsAymdoKbb3dYK7KwX/wZyp/3rO', 1),
-  ('analist', 'Pazarlama Analisti', '$2b$10$/CfYLlHY9h83lCfie1qU1OW4aLq06JfUn69E2IlyaI4Md1wEpZO.m', 2);
+  ('admin', 'Pazarlama Direktörü', '$2b$10$4kVnkiB3NwStLZyOIOcPwusvxtFc3iZz1cbkTumh4j8OC5Pr5Q9RG', 1),
+  ('analist', 'Pazarlama Analisti', '$2b$10$oCpbvvvdTIR2qEUzGe8MJex83Z390FbhHmkqkIeJGDxOVp4iKJf72', 2);
 
 -- B. Referans
 INSERT INTO `aylar` (`no`, `ad`, `kisa_ad`, `ceyrek`) VALUES
@@ -1114,7 +1114,7 @@ INSERT INTO `senaryo_parametreleri` (`id`, `soru_kodu`, `anahtar`, `ad`, `birim`
   (9, 'S3', 'express_il', 'Trendyol Express ağına eklenen il', 'il', 'mutlak', 0, 30, 1, 5, 'Teslim süresi en uzun illerden başlayarak ağa eklenen il sayısı.'),
   (10, 'S4', 'komisyon_indirimi', 'Hedef illerde komisyon indirimi', 'puan', 'oran', 0, 10, 0.5, 3, 'Teşvik süresince hedef illerdeki tüm satıcılara uygulanır.'),
   (11, 'S4', 'tesvik_suresi', 'Teşvik süresi', 'ay', 'oran', 3, 12, 1, 6, 'İndirimin uygulandığı ay sayısı.'),
-  (12, 'S4', 'oran_esigi', 'Hedef il eşiği (üretim payı / satıcı payı)', '×', 'oran', 1, 3, 0.1, 1.5, 'Bu oranın üzerindeki iller hedef kabul edilir (üretim payı %0,5 ve üzeri).');
+  (12, 'S4', 'oran_esigi', 'Hedef il eşiği (üretim payı / satıcı payı)', '×', 'oran', 0, 3, 0.1, 1.5, 'Bu oranın üzerindeki iller hedef kabul edilir (1 ve üzerinde üretim payı en az %0,5 aranır). 0 = tüm iller; bölge planında varsayılan 0.');
 INSERT INTO `model_varsayimlari` (`soru_kodu`, `anahtar`, `deger`, `birim`, `aciklama`) VALUES
   ('ORTAK', 'hacim_2026_buyume', 40, '%', '2026 nominal e-ticaret büyümesi tahmini (2026 sonu TÜFE beklentisi %29,9 + reel ≈ %8). Projeksiyonun başlangıç seviyesi.'),
   ('ORTAK', 'trendyol_payi', 20, '%', 'Trendyol\'un genel e-ticaret hacmindeki payı (tahmin; genel hacim hizmet ve seyahati de kapsar).'),
@@ -1195,11 +1195,11 @@ INSERT INTO `senaryo_parametre_degerleri` (`senaryo_id`, `parametre_id`, `deger`
   (11, 1, 24.1),
   (11, 10, 5),
   (11, 11, 12),
-  (11, 12, 1.5),
+  (11, 12, 0),
   (12, 1, 24.1),
   (12, 10, 5),
   (12, 11, 12),
-  (12, 12, 1.5);
+  (12, 12, 0);
 
 -- =====================================================================
 -- GÖRÜNÜMLER (VIEW)

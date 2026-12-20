@@ -47,7 +47,7 @@ const parametreler = [
 
   ['S4', 'komisyon_indirimi', 'Hedef illerde komisyon indirimi', 'puan', 'oran', 0, 10, 0.5, 3, 'Teşvik süresince hedef illerdeki tüm satıcılara uygulanır.'],
   ['S4', 'tesvik_suresi', 'Teşvik süresi', 'ay', 'oran', 3, 12, 1, 6, 'İndirimin uygulandığı ay sayısı.'],
-  ['S4', 'oran_esigi', 'Hedef il eşiği (üretim payı / satıcı payı)', '×', 'oran', 1, 3, 0.1, 1.5, 'Bu oranın üzerindeki iller hedef kabul edilir (üretim payı %0,5 ve üzeri).'],
+  ['S4', 'oran_esigi', 'Hedef il eşiği (üretim payı / satıcı payı)', '×', 'oran', 0, 3, 0.1, 1.5, 'Bu oranın üzerindeki iller hedef kabul edilir (1 ve üzerinde üretim payı en az %0,5 aranır). 0 = tüm iller; bölge planında varsayılan 0.'],
 ];
 
 // Model sabitleri: [soru, anahtar, değer, birim, açıklama]  (tümü TAHMİN / varsayım)
@@ -91,8 +91,8 @@ const ornekSenaryolar = [
   ['S4', '5 puan indirim, 12 ay', 'baz', { komisyon_indirimi: 5, tesvik_suresi: 12, oran_esigi: 1.5 }, ''],
   ['S3', 'Doğu Anadolu: 14 ilin tümü Express ağına', 'baz', { yeni_gelal: 0, yeni_dolap: 0, express_il: 14 }, '', 'Doğu Anadolu'],
   ['S3', 'Güneydoğu Anadolu: 500 Gel-Al noktası', 'baz', { yeni_gelal: 500, yeni_dolap: 0, express_il: 0 }, '', 'Güneydoğu Anadolu'],
-  ['S4', 'Karadeniz: 5 puan indirim, 12 ay', 'baz', { komisyon_indirimi: 5, tesvik_suresi: 12, oran_esigi: 1.5 }, '', 'Karadeniz'],
-  ['S4', 'Akdeniz: 5 puan indirim, 12 ay', 'baz', { komisyon_indirimi: 5, tesvik_suresi: 12, oran_esigi: 1.5 }, '', 'Akdeniz'],
+  ['S4', 'Karadeniz: 5 puan indirim, 12 ay', 'baz', { komisyon_indirimi: 5, tesvik_suresi: 12, oran_esigi: 0 }, '', 'Karadeniz'],
+  ['S4', 'Akdeniz: 5 puan indirim, 12 ay', 'baz', { komisyon_indirimi: 5, tesvik_suresi: 12, oran_esigi: 0 }, '', 'Akdeniz'],
 ];
 
 const ekKaynaklar = [

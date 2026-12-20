@@ -263,9 +263,9 @@ function kapsamTanimlari(soru, kapsam, veri) {
     .map((d) => ({ ...d, min_deger: Number(d.min_deger), max_deger: Number(d.max_deger), adim: Number(d.adim), varsayilan: Number(d.varsayilan) }));
   if (kapsam.tur === 'TR') return ilgili;
   const enOran = soru === 'S4' && kapsam.tur === 'bolge' ? enYuksekOran(kapsam, veri) : 0;
-  return ilgili.filter((d) => d.anahtar !== 'oran_esigi' || enOran >= d.min_deger) // tek ilde ve satıcı açığı olmayan bölgede eşik yoktur
+  return ilgili.filter((d) => d.anahtar !== 'oran_esigi' || enOran >= 1) // tek ilde ve satıcı açığı olmayan bölgede eşik yoktur
     .map((d) => {
-      if (d.anahtar === 'oran_esigi') return { ...d, max_deger: Math.min(d.max_deger, +(Math.floor(enOran / d.adim + 1e-9) * d.adim).toFixed(2)) }; // eşik, bölgenin en yüksek oranını aşmaz
+      if (d.anahtar === 'oran_esigi') return { ...d, varsayilan: 0, max_deger: Math.min(d.max_deger, +(Math.floor(enOran / d.adim + 1e-9) * d.adim).toFixed(2)) }; // bölge planı varsayılan olarak tüm illeri kapsar (eşik 0); eşik, bölgenin en yüksek oranını aşmaz
       if (d.olcek !== 'mutlak') return d;
       if (d.anahtar === 'express_il') {
         const n = kapsam.iller.length, secili = enYavas(veri.iller, d.varsayilan);
@@ -357,8 +357,8 @@ const S3 = {
 //   Teşvik süresince her ay açığın (yakalama × indirim × esneklik)%'i kapanır.
 //   İndirim, teşvik süresince hedef illerdeki tüm satıcılara uygulanır.
 //   Açığı olmayan ilde teşvik, doğal satıcı kazanımını hızlandırır: doğal yeni satıcı × (dogal_artis × indirim × esneklik)%
-//   Hedef: kapsamda oranı eşiğin üzerindeki iller (üretim payı ≥ %0,5); tek il seçildiyse o ilin kendisi,
-//   bölgede oranı 1'i geçen il yoksa (Doğu Anadolu) bölgenin tüm illeri.
+//   Hedef: kapsamda oranı eşiğin üzerindeki iller (eşik 1 ve üzerindeyse üretim payı ≥ %0,5 de aranır); eşik 0 = tüm iller.
+//   Bölge seçildiğinde eşik 0'dan başlar; tek ilde ve oranı 1'i geçen ili olmayan bölgede (Doğu Anadolu) eşik yoktur.
 // =====================================================================
 function s4Oranlar(veri) {
   const tIhr = toplam(veri.iller, (i) => i.ihracat_milyon_usd), tSat = toplam(veri.iller, (i) => i.satici_sayisi);
@@ -372,7 +372,7 @@ function enYuksekOran(kapsam, veri) {
   const oranlar = s4Oranlar(veri);
   return Math.max(0, ...kapsam.iller.map(oranlar).filter((r) => r.uretim >= 0.5).map((r) => r.oran));
 }
-const s4Hedef = (p, r) => p.oran_esigi == null || (r.uretim >= 0.5 && r.oran >= p.oran_esigi);
+const s4Hedef = (p, r) => p.oran_esigi == null || (r.oran >= p.oran_esigi && (p.oran_esigi < 1 || r.uretim >= 0.5));
 const S4 = {
   hucre(p, iller, o) {
     const { V, ps } = o, oranlar = s4Oranlar(o.veri);
