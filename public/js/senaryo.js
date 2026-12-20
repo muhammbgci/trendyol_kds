@@ -7,7 +7,7 @@
  *   - 3 sonuç göstergesi (6 ay / 12 ay, varsayılana göre fark, piyasa aralığı)
  *   - "Ne değişti?" özeti (bir kaydırıcı değiştiğinde)
  *   - S3 / S4: bölge planı ile Türkiye genel büyümesi aynı grafikte, bölge kırılımları
- *   - 12 aylık seyir, piyasa durumu (Kötümser/Baz/İyimser), duyarlılık ve
+ *   - 12 aylık seyir, piyasa durumu (Kötümser/Baz/İyimser) ve
  *     ekrana özel ayrıntı grafiği
  *   - modelin varsayımları (şeffaflık)
  * Panel bir seçeneği önermez ve "en iyi" değeri işaretlemez; kararı yönetici verir.
@@ -64,7 +64,7 @@ async function kararBari(hedef, soru) {
   const kutu = document.querySelector(hedef);
   const bolgesel = t.bolgesel.includes(soru); // S3 ve S4: bölge / il seçilebilir
   let tanimlar = [], varsayilan = {}, metrikler = [], denemeler = []; // seçilen kapsama göre
-  const durum = { p: {}, piyasa: 'baz', metrik: null, duyarParam: null, kapsam: 'TR', sonuc: null, ilk: null, duyar: null };
+  const durum = { p: {}, piyasa: 'baz', metrik: null, kapsam: 'TR', sonuc: null, ilk: null };
   const id = (x) => `wi${soru}_${x}`;
   const adKisa = (d) => kacis(d.ad.replace(/\s*\(.*\)/, ''));
 
@@ -110,11 +110,8 @@ async function kararBari(hedef, soru) {
     <div class="kart" id="${id('dagilimKart')}"><h3 id="${id('dagilimBaslik')}"></h3><p class="kart-alt" id="${id('dagilimAlt')}"></p><div class="grafik-kutu"><canvas id="${id('dagilim')}"></canvas></div></div>
     <div class="kart" id="${id('kiyasKart')}"><h3 id="${id('kiyasBaslik')}"></h3><p class="kart-alt" id="${id('kiyasAlt')}"></p><div class="grafik-kutu"><canvas id="${id('kiyas')}"></canvas></div></div>
   </div>` : ''}
-  <div class="izgara k3 wi-grafikler">
+  <div class="izgara k2 wi-grafikler">
     <div class="kart"><h3>Piyasa iyi ya da kötü giderse?</h3><p class="kart-alt" id="${id('piyAlt')}"></p><div class="grafik-kutu"><canvas id="${id('piyGrafik')}"></canvas></div></div>
-    <div class="kart"><h3>Duyarlılık: kaydırıcı değiştikçe sonuç</h3><p class="kart-alt" id="${id('duyarAlt')}"></p>
-      <div class="secici genis kucuk-secici" id="${id('duyarSec')}"></div>
-      <div class="grafik-kutu orta"><canvas id="${id('duyar')}"></canvas></div></div>
     <div class="kart"><h3>${DETAY_BASLIK[soru][0]}</h3><p class="kart-alt">${DETAY_BASLIK[soru][1]}</p><div class="grafik-kutu"><canvas id="${id('detay')}"></canvas></div></div>
   </div>
   <details class="kart wi-varsayim"><summary>Modelin varsayımları <small>(şeffaflık: hesapta kullanılan sabitler · tümü tahmin)</small></summary>
@@ -134,10 +131,8 @@ async function kararBari(hedef, soru) {
     metrikler = t.metrikler[soru].filter((m) => !m.kapsam || m.kapsam.includes(ilk.kapsam.tur));
     denemeler = hizliDenemeler(soru, ilk.kapsam, tanimlar);
     if (!metrikler.some((m) => m.anahtar === durum.metrik)) durum.metrik = metrikler[0].anahtar;
-    if (!tanimlar.some((d) => d.anahtar === durum.duyarParam)) durum.duyarParam = tanimlar[0].anahtar;
     $('#' + id('kontroller')).innerHTML = tanimlar.map(kontrol).join('');
     $('#' + id('hizli')).innerHTML = denemeler.map(([ad], i) => `<button class="btn ikincil kucuk" data-hizli="${i}">${kacis(ad)}</button>`).join('');
-    $('#' + id('duyarSec')).innerHTML = tanimlar.map((d) => `<button data-duyar="${d.anahtar}">${adKisa(d)}</button>`).join('');
     if (!bolgesel) return;
     const k = ilk.kapsam;
     kutu.querySelectorAll('[data-kapsam]').forEach((b) => {
@@ -157,7 +152,6 @@ async function kararBari(hedef, soru) {
     const ps = t.piyasalar.find((x) => x.kod === piy);
     $('#' + id('piyNot')).textContent = ps?.aciklama || '';
     kutu.querySelectorAll('[data-piy]').forEach((b) => b.classList.toggle('aktif', b.dataset.piy === piy));
-    kutu.querySelectorAll('[data-duyar]').forEach((b) => b.classList.toggle('aktif', b.dataset.duyar === durum.duyarParam));
 
     $('#' + id('metrik')).innerHTML = metrikler.map((m) => {
       const v = sn.metrikler[m.anahtar], fark = v[1] - il.metrikler[m.anahtar][1], isaret = ISARETLI.includes(m.anahtar);
@@ -170,7 +164,7 @@ async function kararBari(hedef, soru) {
         <span class="aralik">Piyasa aralığı (12 ay): ${mFmt(m, Math.min(lo, hi), isaret)} – ${mFmt(m, Math.max(lo, hi), isaret)}</span>
       </button>`;
     }).join('');
-    kutu.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => { durum.metrik = b.dataset.m; ciz(); duyarCiz(); }));
+    kutu.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => { durum.metrik = b.dataset.m; ciz(); }));
 
     // "Ne değişti?": yalnızca bir kaydırıcı değiştiğinde görünür; sonuç yazılır, değerlendirme yapılmaz
     const degisen = tanimlar.filter((d) => Math.abs(durum.p[d.anahtar] - varsayilan[d.anahtar]) > 1e-9);
@@ -213,10 +207,10 @@ async function kararBari(hedef, soru) {
         plugins: { legend: { position: 'top', align: 'start', labels: { generateLabels: () => [
           { text: '6 ay', fillStyle: R.turAcik, strokeStyle: R.turAcik, pointStyle: 'rectRounded' },
           { text: '12 ay (renk: piyasa)', fillStyle: R.tur, strokeStyle: R.tur, pointStyle: 'rectRounded' }] } },
-          degerEtiketi: { goster: true, yalnizca: 1, metin: (v) => fmt(v, m.ondalik > 1 ? 1 : m.ondalik) },
+          degerEtiketi: { goster: true, yalnizca: sifirsiz ? null : 1, metin: (v) => fmt(v, m.ondalik > 1 ? 1 : m.ondalik) },
           tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${mFmt(m, c.raw, isaret)}` } } },
         scales: { x: { grid: { display: false }, ticks: { font: (c) => ({ weight: kodlar[c.index] === durum.piyasa ? 700 : 400 }) } },
-          y: { beginAtZero: !sifirsiz, ticks: { callback: eksenFmt } } } },
+          y: { beginAtZero: true, grace: '10%', ticks: { callback: eksenFmt } } } },
     });
     if (bolgesel) bolgeCiz(r, sn, m);
     detayCiz();
@@ -370,35 +364,6 @@ async function kararBari(hedef, soru) {
     grafikGuncelle(id('detay'), config);
   }
 
-  // ---- Duyarlılık eğrisi ----
-  let duyarSira = 0, duyarBekleyen = null;
-  async function duyarHesapla() {
-    const benim = ++duyarSira;
-    const r = await istek('/senaryo/duyarlilik', 'POST', { soru, parametreler: durum.p, anahtar: durum.duyarParam, piyasa: durum.piyasa, kapsam: durum.kapsam });
-    if (benim !== duyarSira) return;
-    durum.duyar = r; duyarCiz();
-  }
-  const duyarGecikmeli = () => { clearTimeout(duyarBekleyen); duyarBekleyen = setTimeout(() => duyarHesapla().catch((e) => bildir(e.message)), 250); };
-  function duyarCiz() {
-    const r = durum.duyar; if (!r || !durum.sonuc || r.kapsam !== durum.kapsam) return;
-    const m = secMetrik(), d = tanimlar.find((x) => x.anahtar === r.anahtar), isaret = ISARETLI.includes(m.anahtar);
-    const simdi = durum.sonuc.sonuclar[durum.piyasa].metrikler[m.anahtar];
-    $('#' + id('duyarAlt')).textContent = `Yatay: ${d.ad} · dikey: ${m.ad} · diğer kaydırıcılar sabit · nokta: şu anki değer`;
-    grafikGuncelle(id('duyar'), {
-      type: 'line',
-      data: { datasets: [
-        { label: '6 ay', data: r.noktalar.map((n) => ({ x: n.x, y: n.metrikler[m.anahtar][0] })), borderColor: R.turAcik, backgroundColor: R.turAcik, borderWidth: 2, pointRadius: 0, cubicInterpolationMode: 'monotone' },
-        { label: '12 ay', data: r.noktalar.map((n) => ({ x: n.x, y: n.metrikler[m.anahtar][1] })), borderColor: R.tur, backgroundColor: R.tur, borderWidth: 2.5, pointRadius: 0, cubicInterpolationMode: 'monotone' },
-        { type: 'scatter', label: 'Şu anki değer', data: [{ x: r.secili, y: simdi[0] }, { x: r.secili, y: simdi[1] }], backgroundColor: R.metin, pointRadius: 5, pointHoverRadius: 6 },
-      ] },
-      options: { animation: { duration: 250 }, layout: { padding: { top: 16 } }, interaction: { mode: 'nearest', intersect: false },
-        plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { title: (c) => `${d.ad.replace(/\s*\(.*\)/, '')}: ${pFmt(d, c[0].raw.x)}`, label: (c) => `${c.dataset.label}: ${mFmt(m, c.raw.y, isaret)}` } },
-          dikeyCizgi: { isaretler: [[r.secili, pFmt(d, r.secili), R.metin]] } },
-        scales: { x: { type: 'linear', min: Number(d.min_deger), max: Number(d.max_deger), grid: { display: false }, ticks: { maxTicksLimit: 6, callback: (v) => pFmt(d, v) } },
-          y: { ticks: { callback: eksenFmt } } } },
-    });
-  }
-
   // ---- Hesaplama ----
   let bekleyen = null, sira = 0;
   async function hesapla() {
@@ -406,7 +371,7 @@ async function kararBari(hedef, soru) {
     const r = await hesaplaApi(soru, durum.p, durum.kapsam);
     if (benim !== sira) return; // daha yeni bir istek var
     durum.sonuc = r;
-    ciz(); duyarGecikmeli();
+    ciz();
   }
   const hataYaz = (e) => bildir(e.message);
   const gecikmeli = () => { clearTimeout(bekleyen); bekleyen = setTimeout(() => hesapla().catch(hataYaz), 150); };
@@ -430,8 +395,7 @@ async function kararBari(hedef, soru) {
   });
   kutu.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.piy) { durum.piyasa = b.dataset.piy; ciz(); duyarGecikmeli(); }
-    else if (b.dataset.duyar) { durum.duyarParam = b.dataset.duyar; ciz(); duyarHesapla().catch(hataYaz); }
+    if (b.dataset.piy) { durum.piyasa = b.dataset.piy; ciz(); }
     else if (b.dataset.kapsam) kapsamSec(b.dataset.kapsam);
     else if (b.dataset.hizli) { const [ad, p] = denemeler[Number(b.dataset.hizli)]; uygula(p).then(() => bildir(`Hızlı deneme: ${ad}`)).catch(hataYaz); }
   });

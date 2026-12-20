@@ -21,7 +21,7 @@ Panel, proje formundaki **karar sorularına** göre kurulmuştur (S1-S4). Sistem
 1. **Varsayımları değiştirin:** (S3 ve S4'te önce planın uygulanacağı bölge ya da il) 2-3 kaydırıcı, piyasa durumu (Kötümser / Baz / İyimser), hızlı denemeler (örnek değerler)
 2. **3 sonuç kartı:** 6 ay ve 12 ay değeri, varsayılana göre fark, piyasa aralığı
 3. **"Ne değişti?"** özeti: bir kaydırıcı değiştiğinde görünür
-4. **4 grafik:** 12 aylık seyir (çizgi; S4'te teşvikle gelen satıcının ay ay birikimi, çubuk), piyasa iyi ya da kötü giderse (çubuk), duyarlılık eğrisi (kaydırıcı değiştikçe sonuç), ekrana özel ayrıntı · S3 ve S4'te ayrıca **bölge grafikleri** (aşağıda)
+4. **Grafikler:** 12 aylık seyir (çizgi; S4'te teşvikle gelen satıcının ay ay birikimi, çubuk), piyasa iyi ya da kötü giderse (çubuk), ekrana özel ayrıntı · S3 ve S4'te ayrıca **bölge grafikleri** (aşağıda)
 5. **Modelin varsayımları** tablosu (şeffaflık)
 
 | # | Karar sorusu | Bilgi Sistemi grafikleri | What-if kaydırıcıları | What-if sonuçları (6 / 12 ay) |
@@ -52,7 +52,7 @@ Lojistik ve satıcı kararları Türkiye geneli, 7 bölgeden biri ya da tek bir 
 Sunumda her ekranı aynı üç cümleyle anlatabilirsiniz:
 
 1. **"Önce bugünkü duruma bakıyoruz."** Üstteki 3 göstergeyi okuyun, sonra haritada bir ile tıklayın.
-2. **"Şimdi 'ya şunu yaparsak?' sorusunu soruyoruz."** *Varsayımları değiştirin* bölümü. S3 ve S4'te önce bir bölge seçin. Bir hızlı denemeye tıklayın (ör. S1'de "Anadolu payı %60"), "Ne değişti?" kutusunu okuyun, sonra piyasa durumunu Kötümser yapıp sonucun nasıl değiştiğini gösterin. Duyarlılık grafiği "kaydırıcıyı sonuna kadar çekersek ne olur?" sorusunun cevabıdır.
+2. **"Şimdi 'ya şunu yaparsak?' sorusunu soruyoruz."** *Varsayımları değiştirin* bölümü. S3 ve S4'te önce bir bölge seçin. Bir hızlı denemeye tıklayın (ör. S1'de "Anadolu payı %60"), "Ne değişti?" kutusunu okuyun, sonra piyasa durumunu Kötümser yapıp sonucun nasıl değiştiğini gösterin.
 3. **"Kararı sistem değil yönetici verir."** Senaryoyu kaydedin ve Senaryo Karşılaştırma ekranında diğer alternatiflerle yan yana gösterin.
 
 | Ekran | Önerilen hızlı deneme | Söylenebilecek cümle |
@@ -155,7 +155,6 @@ Tümü oturum gerektirir.
 | GET | `/api/kaynaklar` | Veri kaynakları |
 | GET | `/api/senaryo/tanim` | What-if kaydırıcıları, piyasa senaryoları, model varsayımları, bölgeler ve iller |
 | POST | `/api/senaryo/hesapla` | `{ soru, parametreler, kapsam }` için 6 / 12 ay tahmini (Kötümser / Baz / İyimser), aylık seyir ve ayrıntılar. `kapsam`: `TR`, `B<bolge_id>` ya da `I<plaka>` (bölge ve il yalnızca S3, S4) |
-| POST | `/api/senaryo/duyarlilik` | `{ soru, parametreler, anahtar, piyasa, kapsam }`: bir kaydırıcının tüm aralığında 6 / 12 ay sonuçları (duyarlılık eğrisi) |
 | GET | `/api/senaryo/pazar` | Genel e-ticaret hacminin 12 aylık tahmini (3 piyasa durumu) |
 | GET / POST | `/api/senaryolar` | Kayıtlı senaryoları listeler (`?soru=S1`) / yeni senaryo kaydeder |
 | DELETE | `/api/senaryolar/:id` | Senaryoyu siler (yetki: kaydeden kişi veya `senaryo_sil_tumu` yetkili direktör) |
@@ -170,7 +169,7 @@ trendyol_kds/
 │   ├── routes/auth.js         # Giriş / çıkış
 │   ├── routes/api.js          # Dashboard API uçları
 │   ├── services/kds.js        # S1-S4 göstergelerinin hesaplanması
-│   └── services/senaryo.js    # What-if: 6 / 12 ay tahmin modeli, duyarlılık, pazar tahmini
+│   └── services/senaryo.js    # What-if: 6 / 12 ay tahmin modeli, pazar tahmini
 ├── public/
 │   ├── login.html, index.html
 │   ├── css/style.css

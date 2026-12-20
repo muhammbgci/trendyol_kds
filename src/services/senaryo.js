@@ -506,27 +506,6 @@ function hesapla(soru, gelen, veri, kapsamKodu = 'TR', ayrinti = true, bugun = n
   };
 }
 
-/**
- * Duyarlılık analizi: bir kaydırıcı en küçük değerinden en büyük değerine
- * kaydırıldığında 6 ay / 12 ay sonuçlarının nasıl değiştiğini verir.
- * Diğer kaydırıcılar yöneticinin seçtiği değerlerde sabit tutulur.
- * Bir "en iyi" nokta işaretlenmez; eğri yalnızca ilişkiyi gösterir.
- */
-function duyarlilik(soru, gelen, anahtar, veri, piyasaKodu = 'baz', kapsamKodu = 'TR', bugun = new Date(), nokta = 11) {
-  const { V, kapsam, tanimlar, p } = hazirlik(soru, gelen, veri, kapsamKodu);
-  const d = tanimlar.find((x) => x.anahtar === anahtar && x.soru === soru) || hataVer('Geçersiz kaydırıcı.');
-  const ps = veri.piyasalar.find((x) => x.kod === piyasaKodu) || veri.piyasalar.find((x) => x.kod === 'baz') || veri.piyasalar[0];
-  const aylar = donemAylari(bugun);
-  const { min_deger: mn, max_deger: mx, adim } = d;
-  const xler = [...new Set(Array.from({ length: nokta }, (_, k) => Math.round((mn + ((mx - mn) * k) / (nokta - 1)) / adim) * adim)
-    .map((x) => yuvarla(Math.min(mx, Math.max(mn, x)), 4)))];
-  const sonuc = (px) => (BOLGESEL[soru] ? bolgeselHesap(soru, px, kapsam, ps, veri, V, aylar, false) : MODELLER[soru](px, ps, veri, V, aylar));
-  return {
-    soru, anahtar, ad: d.ad, birim: d.birim, piyasa: ps.kod, kapsam: kapsam.kod, secili: p[anahtar],
-    noktalar: xler.map((x) => ({ x, metrikler: temizle(sonuc({ ...p, [anahtar]: x }).metrikler) })),
-  };
-}
-
 /** Genel e-ticaret hacminin önümüzdeki 12 ayı: üç piyasa senaryosunda (milyar ₺ / ay) */
 function pazarTahmini(veri, bugun = new Date()) {
   const { V, p } = hazirlik('S1', {}, veri);
@@ -542,4 +521,4 @@ function pazarTahmini(veri, bugun = new Date()) {
   };
 }
 
-module.exports = { hesapla, duyarlilik, pazarTahmini, hazirlik, bolgeler, kapsamCoz, BOLGESEL_SORULAR, METRIKLER, VARSAYILAN, donemAylari };
+module.exports = { hesapla, pazarTahmini, hazirlik, bolgeler, kapsamCoz, BOLGESEL_SORULAR, METRIKLER, VARSAYILAN, donemAylari };

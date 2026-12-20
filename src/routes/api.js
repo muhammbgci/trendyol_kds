@@ -128,14 +128,6 @@ router.post('/senaryo/hesapla', sar(async (req, res) => {
   catch (e) { if (e.durum) return res.status(e.durum).json({ hata: e.message }); throw e; }
 }));
 
-// Duyarlılık: bir kaydırıcının tüm aralığında 6 / 12 ay sonuçları (diğer kaydırıcılar sabit)
-router.post('/senaryo/duyarlilik', sar(async (req, res) => {
-  const { soru, parametreler, anahtar, piyasa, kapsam } = req.body || {};
-  if (!SORULAR.includes(soru)) return res.status(400).json({ hata: 'Geçersiz soru.' });
-  try { res.json(senaryo.duyarlilik(soru, parametreler || {}, anahtar, await senaryoVerisi(), piyasa, kapsam)); }
-  catch (e) { if (e.durum) return res.status(e.durum).json({ hata: e.message }); throw e; }
-}));
-
 // Genel e-ticaret hacminin 12 aylık tahmini (Kötümser / Baz / İyimser)
 router.get('/senaryo/pazar', sar(async (req, res) => res.json(senaryo.pazarTahmini(await senaryoVerisi()))));
 
