@@ -58,9 +58,9 @@ Sunumda her ekranı aynı üç cümleyle anlatabilirsiniz:
 | Ekran | Önerilen hızlı deneme | Söylenebilecek cümle |
 |---|---|---|
 | S1 Reklam Bütçesi | Anadolu payı %60 | "Bütçenin daha büyük kısmı Anadolu'ya gittiğinde 12 aylık ek satış ve reklam getirisi bu şekilde değişiyor." |
-| S2 Kampanya & Ödeme | Derin indirim %30 | "İndirim arttığında ek satış artıyor ama platformun indirim maliyeti de artıyor; net etkiyi ay ay görüyoruz." |
+| S2 Kampanya & Ödeme | Derin indirim %30, ardından "Platform yarısını üstlenir" | "%15 indirimde platformun net etkisi artıda. İndirim %30'a çıkınca ek satış artıyor ama net etki sıfıra iniyor; platform indirimin yarısını üstlenirse net etki eksiye dönüyor." |
 | S3 Lojistik & Gel-Al | Doğu Anadolu · 14 ilin tümü Express'e | "Plan yalnızca Doğu Anadolu'da uygulanırsa teslim süresi ve 55 saati aşan il sayısı böyle değişiyor; karşılığında yatırım bu kadar." |
-| S4 Satıcı & Komisyon | Karadeniz · 5 puan · 12 ay | "Komisyon indirimi yeni satıcı getiriyor; birikimli net etki grafiği indirimin maliyetini ne zaman karşıladığını gösteriyor." |
+| S4 Satıcı & Komisyon | Karadeniz · 5 puan · 3 ay · eşik 1,0 (yalnız satıcı açığı olan iller) | "Kısa süreli komisyon indirimi yeni satıcı getiriyor; birikimli net etki 7. ayda artıya geçiyor. Aynı indirim 12 ay ve bölgenin tüm illerine uygulanırsa maliyetini karşılamıyor." |
 
 ## Kurulum
 
@@ -205,10 +205,13 @@ Resmi kaynaklar her il için ayrı değer yayımlamadığı alanlarda aşağıda
 - **İl e-ticaret payı:** ETBİS'in yayımladığı ilk 9 il (İstanbul %31, Ankara %10, İzmir %7, Bursa %4, Antalya %4, Kocaeli %3, Adana, Konya, Mersin %2) aynen alınır. Kalan %35, diğer 72 ile *nüfus × bölgesel dijital yaygınlık katsayısı* oranında dağıtılır.
 - **İl büyüme oranı:** Penetrasyonu düşük (nüfusuna göre az alışveriş yapan) illere daha yüksek büyüme atanır; hacim ağırlıklı ortalama resmi %52,2'ye eşitlenir.
 - **Satıcı sayısı:** 250.000 iş ortağı, Trendyol'un açıkladığı bölge paylarıyla dağıtılır; bölge içinde nüfus ve üretim merkezlerine göre.
-- **İhracat:** İlk 15 il resmi; "diğer" toplamı (4.572 milyon $) kalan illere nüfus × bölge katsayısıyla dağıtılır.
+- **İhracat:** İlk 15 il resmi; "diğer" toplamı (4.572 milyon $) kalan illere *nüfus × bölge katsayısı × il ihracat profili* ile dağıtılır. İl profili: bilinen ihracat merkezleri (ör. Kayseri, Konya, Kahramanmaraş, Düzce, Bolu sanayi; Giresun, Trabzon fındık; Rize çay; Mardin, Şırnak, Kilis sınır ticareti) bölge ortalamasından yüksek, sanayisi zayıf iller düşük ağırlık alır (`database/seed/olustur.js`, `IHRACAT_IL_KATSAYI`). Böylece aynı bölgedeki illerin üretim / satıcı oranı birbirinden ayrışır.
+- **Çorum:** Ekim 2025 ihracatı (484 mn $, 11. sıra) resmidir. Çorum 2025'te ihracatını 1,9 milyar $ artırarak en çok artış yapan 3. il olmuştur (Ticaret Bakanlığı, Ocak-Aralık 2025); Aralık 2025'te de 937 mn $ ile 9. sıradadır. Bu yüzden S4'te en yüksek oran Çorum'dadır.
 - **Teslim süresi ve kargo maliyeti:** Satıcıların %67'si İstanbul'da olduğundan İstanbul'a karayolu mesafesiyle modellenir; hacim ağırlıklı ortalama resmi 42,2 saate eşitlenir.
 - **Gel-Al ve akıllı dolap dağılımı:** Toplamlar resmi (10.000 / 1.800), il dağılımı talebe göre tahmin.
 - **Net komisyon (S2):** Ek satıştan platforma kalan ortalama komisyon (iadeler düşüldükten sonra) %12,42 kabul edilir; `model_varsayimlari` tablosundadır.
+- **Platform katkısı (S2):** Pazaryeri kampanyalarında indirimin büyük kısmını satıcı karşılar; what-if varsayılanında indirimin %10'u platformca karşılanır (kaydırıcıyla %0-100 arası değiştirilebilir).
+- **Express etkisi (S3):** Express ağına eklenen ilde teslim süresi %25 kısalır (aktarma merkezi atlanır); varsayılan planda teslimatı en uzun 10 il Express ağına eklenir.
 
 Ham verileri değiştirip SQL dosyasını yeniden üretmek için: `npm run sql`
 
