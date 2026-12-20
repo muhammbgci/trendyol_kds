@@ -21,7 +21,7 @@ Panel, proje formundaki **karar sorularına** göre kurulmuştur (S1-S4). Sistem
 1. **Varsayımları değiştirin:** (S3 ve S4'te önce planın uygulanacağı bölge ya da il) 2-3 kaydırıcı, piyasa durumu (Kötümser / Baz / İyimser), hızlı denemeler (örnek değerler)
 2. **3 sonuç kartı:** 6 ay ve 12 ay değeri, varsayılana göre fark, piyasa aralığı
 3. **"Ne değişti?"** özeti: bir kaydırıcı değiştiğinde görünür
-4. **Grafikler:** 12 aylık seyir (çizgi; S4'te teşvikle gelen satıcının ay ay birikimi, çubuk), piyasa iyi ya da kötü giderse (çubuk), ekrana özel ayrıntı · S3 ve S4'te ayrıca **bölge grafikleri** (aşağıda)
+4. **Grafikler:** 12 aylık seyir (çizgi; S4'te 6. ve 12. ay toplamı, varsayılan ve seçim yan yana, çubuk), piyasa iyi ya da kötü giderse (çubuk), ekrana özel ayrıntı · S3 ve S4'te ayrıca **bölge grafikleri** (aşağıda)
 5. **Modelin varsayımları** tablosu (şeffaflık)
 
 | # | Karar sorusu | Bilgi Sistemi grafikleri | What-if kaydırıcıları | What-if sonuçları (6 / 12 ay) |
