@@ -99,7 +99,7 @@ async function kararBari(hedef, soru) {
       <div class="izgara k3" id="${id('metrik')}"></div>
       <div class="kart wi-cumle" id="${id('cumle')}" hidden></div>
       <div class="kart">
-        <div class="kart-ust"><div><h3 id="${id('seyirBaslik')}"></h3><p class="kart-alt">Önümüzdeki 12 ay, ay ay · gri kesikli: varsayılan değerler · turuncu: sizin seçiminiz</p></div></div>
+        <div class="kart-ust"><div><h3 id="${id('seyirBaslik')}"></h3><p class="kart-alt" id="${id('seyirAlt')}">Önümüzdeki 12 ay, ay ay · gri kesikli: varsayılan değerler · turuncu: sizin seçiminiz</p></div></div>
         <div class="grafik-kutu"><canvas id="${id('seyir')}"></canvas></div>
       </div>
       ${bolgesel ? `<div class="kart"><h3 id="${id('buyumeBaslik')}"></h3><p class="kart-alt" id="${id('buyumeAlt')}"></p><div class="grafik-kutu"><canvas id="${id('buyume')}"></canvas></div></div>` : ''}
@@ -198,7 +198,7 @@ async function kararBari(hedef, soru) {
           dikeyCizgi: { isaretler: [[5, `6 ay (${g6})`], [11, `12 ay (${g12})`]] } },
         scales: { x: { grid: { display: false } }, y: { beginAtZero: !sifirsiz, ticks: { callback: eksenFmt } } } },
     };
-    grafikGuncelle(id('seyir'), seyirConfig);
+    grafikGuncelle(id('seyir'), soru === 'S4' ? tesvikSeyri(r, sn, il, m, degisen.length > 0) : seyirConfig);
 
     // Piyasa durumu: Kötümser / Baz / İyimser, 6 ay ve 12 ay
     const kodlar = t.piyasalar.map((x) => x.kod);
@@ -220,6 +220,36 @@ async function kararBari(hedef, soru) {
     });
     if (bolgesel) bolgeCiz(r, sn, m);
     detayCiz();
+  }
+
+  // ---- S4: 12 aylık seyir çubukları (satıcı ve satış: o aya kadarki toplam · net komisyon: ay ay) ----
+  const TESVIK_SEYIR = {
+    ek_satici: ['Teşvikle toplam kaç yeni satıcı geliyor?', 'O ay gelen satıcı', 'Önceki aylarda gelenler'],
+    ek_satis: ['Yeni satıcılar toplam ne kadar satış yapıyor?', 'O ayki satış', 'Önceki ayların satışı'],
+    net_komisyon: ['Net komisyon etkisi ay ay nasıl değişiyor?'],
+  };
+  function tesvikSeyri(r, sn, il, m, farkli) {
+    const [baslik, buAy, onceki] = TESVIK_SEYIR[m.anahtar], birikimli = !!buAy;
+    const topla = (d) => { let t = 0; return d.map((x) => (t += x)); };
+    const ham = sn.seyir[m.anahtar], toplam = topla(ham), varsayilanSeri = birikimli ? topla(il.seyir[m.anahtar]) : il.seyir[m.anahtar];
+    const sure = durum.p.tesvik_suresi, isaret = ISARETLI.includes(m.anahtar);
+    $('#' + id('seyirBaslik')).textContent = baslik;
+    $('#' + id('seyirAlt')).textContent = `${m.birim} · ` + (birikimli ? 'çubuğun tamamı: o aya kadarki toplam' : 'mavi: sıfırın altında, turuncu: üstünde') + (farkli ? ' · gri çizgi: varsayılan değerlerle' : '');
+    const cubuklar = birikimli ? [
+      { label: onceki, data: toplam.map((x, i) => x - ham[i]), backgroundColor: R.turAcik, ...cubuk, borderRadius: 2, borderSkipped: false, maxBarThickness: 40, stack: 's', order: 1 },
+      { label: buAy, data: ham, backgroundColor: R.tur, ...cubuk, maxBarThickness: 40, stack: 's', order: 1 },
+    ] : [{ label: 'Net komisyon etkisi', data: ham, backgroundColor: ham.map((x) => (x < 0 ? R.mavi : R.tur)), ...cubuk, maxBarThickness: 40, order: 1 }];
+    return {
+      type: 'bar',
+      data: { labels: r.donem.aylar, datasets: [...cubuklar,
+        ...(farkli ? [{ type: 'line', label: 'Varsayılan değerlerle', data: varsayilanSeri, borderColor: R.griKoyu, backgroundColor: R.griKoyu, borderDash: [5, 4], borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, order: 0 }] : [])] },
+      options: { layout: { padding: { top: 24 } }, animation: { duration: 250 }, interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { display: birikimli || farkli, position: 'bottom' },
+          degerEtiketi: { goster: true, yalnizca: cubuklar.length - 1, metin: (_, i) => fmt(birikimli ? toplam[i] : ham[i], Math.abs(toplam[11]) < 10 ? 1 : 0).replace(/^-(?=[0,]+$)/, '') },
+          dikeyCizgi: { isaretler: sure < 12 && durum.p.komisyon_indirimi > 0 ? [[sure - 0.5, 'Teşvik bitti', R.metin]] : [] },
+          tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${mFmt(m, c.raw, isaret)}`, footer: (c) => (birikimli ? `Toplam: ${mFmt(m, toplam[c[0].dataIndex])}` : '') } } },
+        scales: { x: { stacked: birikimli, grid: { display: false } }, y: { stacked: birikimli, beginAtZero: true, grace: '12%', ticks: { callback: eksenFmt } } } },
+    };
   }
 
   // ---- S3 / S4: planın uygulandığı iller ----

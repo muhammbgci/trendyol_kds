@@ -124,6 +124,13 @@ button, input, select { font: inherit; }
 .kart-ust { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 .grafik-kutu { position: relative; height: 300px; }
 .grafik-kutu.yuksek { height: 380px; }
+/* Aynı satır sırasını paylaşan iki grafik: soldaki bölge adlarını da taşır */
+.ikili-grafik { display: grid; grid-template-columns: 1.7fr 1fr; gap: 4px; }
+.ikili-grafik > div { min-width: 0; }
+.ikili-grafik h4 { margin: 4px 0; font-size: 12.5px; color: #5f6478; }
+.ikili-grafik h4 { padding-left: 8px; }
+.ikili-grafik > div:first-child h4 { padding-left: 122px; }
+.ikili-grafik .grafik-kutu.yuksek { height: 350px; }
 
 /* Soru kutusu: her ekranın başı */
 .soru-kutu { display: flex; gap: 14px; align-items: flex-start; background: #fff; border-radius: var(--radius); box-shadow: var(--golge); padding: 16px 20px; border-left: 5px solid var(--turuncu); }

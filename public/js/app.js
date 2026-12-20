@@ -81,10 +81,7 @@ Chart.register({
         const metin = ayar.metin(ds.data[i], i, di);
         if (metin == null) return;
         const negatif = (typeof ds.data[i] === 'number' ? ds.data[i] : 0) < 0;
-        if (chart.config.type === 'bubble') {
-          ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-          yaz(metin, el.x, el.y - el.options.radius - 3);
-        } else if (chart.options.indexAxis === 'y') {
+        if (chart.options.indexAxis === 'y') {
           // Negatif değerlerin etiketi sıfır çizgisinin sağına yazılır (eksen etiketleriyle çakışmasın)
           const x = negatif ? chart.scales.x.getPixelForValue(0) : el.x;
           ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -318,17 +315,17 @@ async function pazarYukle() {
       scales: { x: { ticks: { callback: (v) => '%' + v } }, y: { grid: { display: false } } },
     },
   });
-  // İller: kişi başı harcama × büyüme (kabarcık)
-  const ilGrup = [true, false].map((bs) => d.iller.filter((i) => i.buyuksehir === bs));
-  grafik('gPazarDagilim', {
-    type: 'bubble',
-    data: { datasets: ilGrup.map((g, k) => ({ label: k === 0 ? 'İstanbul, Ankara, İzmir' : 'Diğer 78 il',
-      data: g.map((i) => ({ x: i.kisi_basi_tl / 1000, y: i.buyume_orani, r: 3 + Math.sqrt(i.pazar_payi) * 3.2, ad: i.ad })),
-      backgroundColor: k === 0 ? R.tur + 'cc' : R.mavi + '55', borderColor: k === 0 ? R.tur : R.mavi, borderWidth: 1 })) },
-    options: { plugins: { legend: { position: 'top', align: 'start' },
-      tooltip: { callbacks: { label: (c) => `${c.raw.ad}: kişi başı ${fmt(c.raw.x, 1)} bin ₺ · büyüme %${fmt(c.raw.y)}` } } },
-      scales: { x: { title: { display: true, text: 'Kişi başı harcama (bin ₺)' } }, y: { title: { display: true, text: 'Yıllık büyüme (%)' } } } },
+  // Bölgelere göre kişi başı harcama (sol) ve yıllık büyüme (sağ): aynı sıra, iki ayrı grafik
+  const hb = [...d.bolgeler].sort((x, y) => y.kisi_basi_tl - x.kisi_basi_tl);
+  const yanYana = (cid, ad, renk, deger, yaz, etiketler) => grafik(cid, {
+    type: 'bar',
+    data: { labels: hb.map((x) => x.bolge), datasets: [{ data: hb.map(deger), backgroundColor: renk, ...cubuk, maxBarThickness: 22 }] },
+    options: { indexAxis: 'y', layout: { padding: { right: 56 } },
+      plugins: { legend: { display: false }, degerEtiketi: { goster: true, metin: yaz }, tooltip: { callbacks: { label: (c) => `${ad}: ${yaz(c.raw)}` } } },
+      scales: { x: { display: false, beginAtZero: true }, y: { grid: { display: false }, afterFit: (e) => { e.width = etiketler ? 122 : 8; }, ticks: etiketler ? {} : { callback: () => ' ' } } } }, // sabit genişlik: satırlar ve başlıklar hizalı
   });
+  yanYana('gPazarHarcama', 'Kişi başı harcama', R.tur, (x) => x.kisi_basi_tl / 1000, (v) => fmt(v, 1) + ' bin ₺', true);
+  yanYana('gPazarBuyume', 'Yıllık büyüme', R.mavi, (x) => x.buyume_orani, (v) => '%' + fmt(v), false);
   grafik('gPazarHalka', {
     type: 'doughnut',
     data: { labels: ['İstanbul, Ankara, İzmir', 'Diğer 78 il'], datasets: [
