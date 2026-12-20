@@ -28,15 +28,16 @@ Panel, proje formundaki **karar sorularına** göre kurulmuştur (S1-S4). Sistem
 |---|---|---|---|---|
 | S1 | Reklam bütçesi büyükşehirler ile Anadolu arasında hangi oranda dağıtılmalı? | Büyüme / kişi başı harcama / satış payı haritası, bölgelere göre satış ve nüfus payı, il dağılım grafiği (kabarcık), satış-nüfus payı halkası, en hızlı büyüyen 10 il | Aylık bütçe, Anadolu payı | Reklam kaynaklı ek satış, reklam getirisi (ROAS), ek satışın Anadolu payı · ayrıntı: aylık ek satışın büyükşehir / Anadolu dağılımı |
 | S2 | Efsane Kasım, Ramazan ve sezon geçişlerinde kampanya ve ödeme seçenekleri nasıl olmalı? | Aylık talep katsayısı, ödeme yöntemleri, e-ticaretin aylık ticaret payı (çizgi), özel dönemlerin ay talebi, 12 aylık özel dönem takvimi | İndirim oranı, platform katkısı, BNPL payı | Ek satış, indirim maliyeti, net etki · ayrıntı: ay ay ek satış / maliyet / net etki |
-| S3 | Teslim süresi uzun bölgeler hangileri? Express ve Gel-Al nerede yaygınlaşmalı? | Teslim / kargo / Gel-Al haritası, bölgelere göre teslim süresi, Gel-Al × teslim dağılımı, akıllı dolap halkası, teslimatı en uzun 10 il | **Bölge / il**, yeni Gel-Al noktası, akıllı dolap, Express ili | Teslim süresi, 55 saati aşan il (ilde: Gel-Al yoğunluğu), kurulum yatırımı · ayrıntı: bugün / 6 ay / 12 ay teslim süresi |
-| S4 | Üretimi güçlü ama satıcısı az iller hangileri? Komisyon indirimi nerede uygulanmalı? | Üretim ve satıcı payı, satıcıların bölgesel dağılımı, üretim × satıcı dağılımı (log), illerin temsil durumu, il tablosu | **Bölge / il**, komisyon indirimi, teşvik süresi, hedef il eşiği | Yeni satıcı, ek satış, net komisyon etkisi · ayrıntı: aylık yeni satıcı ve birikimli net etki |
+| S3 | Teslim süresi uzun bölgeler hangileri? Express ve Gel-Al nerede yaygınlaşmalı? | Teslim / kargo / Gel-Al haritası, bölgelere göre teslim süresi, bölgelere göre Gel-Al yoğunluğu, akıllı dolabı olan iller (bölge bölge), teslimatı en uzun 10 il | **Bölge / il**, yeni Gel-Al noktası, akıllı dolap, Express ili | Teslim süresi, 55 saati aşan il (ilde: Gel-Al yoğunluğu), kurulum yatırımı · ayrıntı: bugün / 6 ay / 12 ay teslim süresi |
+| S4 | Üretimi güçlü ama satıcısı az iller hangileri? Komisyon indirimi nerede uygulanmalı? | İllerin ve bölgelerin üretim / satıcı payı, üretimine göre eksik satıcı (il ve bölge), il tablosu | **Bölge / il**, komisyon indirimi, teşvik süresi, hedef il eşiği | Yeni satıcı, ek satış, net komisyon etkisi · ayrıntı: ay ay birikimli net etki |
 
 ### Bölge bazlı planlama (S3 ve S4)
 
 Lojistik ve satıcı kararları Türkiye geneli, 7 bölgeden biri ya da tek bir il için kurulur; hesap il il yapılır, bölge sonucu illerinin toplamıdır. Reklam (S1) ve kampanya (S2) senaryoları Türkiye geneli içindir.
 
 - **Kaydırıcılar bölgeye göre ölçeklenir:** adetlerin (Gel-Al, dolap, Express ili) aralığı ve varsayılanı bölgenin büyüklüğünden gelir; oranlar (indirim, süre, eşik) her yerde aynıdır.
-- **Plan ve genel büyüme:** Türkiye geneli büyümesi, seçilen bölgenin büyümesi ve plan aynı grafikte. S4'te planla gelen ek satış büyümeye eklenir. S3'te planın birikimli yatırımı gösterilir; model lojistik yatırımına satış etkisi yüklemez.
+- **Satıcı açığı olmayan yerler:** Doğu Anadolu'da üretim payı satıcı payını aşan il yoktur. Burada indirim bölgenin tüm illerine uygulanır ve teşvik, doğal satıcı kazanımını hızlandırır (`dogal_artis`, tahmin). Tek il seçildiğinde de aynı kural geçerlidir.
+- **Plan ve genel büyüme:** Türkiye geneli büyümesi, seçilen bölgenin büyümesi ve plan aynı grafikte. S4'te planla gelen ek satış büyümeye eklenir. S3'te planla teslim süresindeki değişim (%) gösterilir; model lojistik yatırımına satış etkisi yüklemez.
 - **12 ayda büyüme:** bölgeler (ilde: bölgenin illeri) ve Türkiye geneli çizgisi. Çubuğa tıklayınca o bölge seçilir.
 - **Planın dağılımı** ve **aynı plan diğer bölgelerde uygulansaydı** karşılaştırması. Sıralama e-ticaret payına göredir; panel bir bölgeyi önermez.
 
@@ -112,7 +113,7 @@ Panel ham verinin yanında yalnızca aşağıdaki açık formüllerle türetilen
 - **Nüfus payı – satış payı (S1):** Nüfus payı satış payından büyükse ilde henüz kullanılmayan talep vardır. **Ek hacim** = bugünkü hacim × yıllık büyüme.
 - **Aylık talep katsayısı (S2):** BKM reel kartlı ödeme endeksinin aylık seyri × e-ticaretin o aydaki ticaret payı / yıllık ortalama (1,00 = ortalama ay).
 - **Gel-Al yoğunluğu (S3):** 100 bin kişiye düşen Gel-Al noktası. **Kargo maliyeti endeksi:** İstanbul = 100.
-- **Üretim / satıcı oranı (S4):** üretim (ihracat) payı ÷ satıcı payı. 1'den büyükse il, üretimine göre platformda az temsil ediliyor.
+- **Üretim / satıcı oranı (S4):** üretim (ihracat) payı ÷ satıcı payı. 1'den büyükse il, üretimine göre platformda az temsil ediliyor. **Eksik satıcı** = üretim payına denk satıcı sayısı − bugünkü satıcı sayısı.
 
 ## Veritabanı (`database/trendyol_kds.sql`)
 

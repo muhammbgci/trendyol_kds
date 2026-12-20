@@ -44,7 +44,7 @@ const HIZLI = {
 function hizliDenemeler(soru, kapsam, tanimlar) {
   if (kapsam.tur === 'TR') return HIZLI[soru];
   const d = Object.fromEntries(tanimlar.map((x) => [x.anahtar, x]));
-  if (soru === 'S4') return HIZLI.S4.filter(([, p]) => Object.keys(p).every((k) => d[k]));
+  if (soru === 'S4') return HIZLI.S4.filter(([, p]) => Object.entries(p).every(([k, v]) => d[k] && v <= d[k].max_deger));
   const yari = (x) => Math.round(x.max_deger / 2 / x.adim) * x.adim, n = d.express_il.max_deger;
   return [HIZLI.S3[0], [`${fmt(yari(d.yeni_gelal), 0)} Gel-Al noktası`, { yeni_gelal: yari(d.yeni_gelal) }], [`${fmt(yari(d.yeni_dolap), 0)} akıllı dolap`, { yeni_dolap: yari(d.yeni_dolap) }],
     [kapsam.tur === 'il' ? 'Express ağına al' : `${n} ilin tümü Express’e`, { express_il: n }]];
@@ -53,25 +53,8 @@ const DETAY_BASLIK = {
   S1: ['Ek satış nereden geliyor?', 'Ay ay reklam kaynaklı ek satış · mlr ₺ · gri: büyükşehirler, turuncu: Anadolu (78 il)'],
   S2: ['Ay ay ek satış, indirim maliyeti ve net etki', 'mlr ₺ · çubuklar: ek satış ve platformun indirim maliyeti · çizgi: net etki (komisyon − indirim)'],
   S3: ['Teslim süresi: bugün, 6. ay, 12. ay', 'Saat · seçilen plan uygulanırsa · en fazla 12 bölge / il'],
-  S4: ['Aylık yeni satıcı ve birikimli net etki', 'Çubuk: o ay teşvikle gelen satıcı · çizgi: ay ay biriken net komisyon etkisi (mn ₺)'],
+  S4: ['Teşvik kendini karşılıyor mu?', 'Ay ay biriken net komisyon etkisi (mn ₺) · mavi: sıfırın altında, turuncu: üstünde'],
 };
-
-// Dikey kesikli çizgi: options.plugins.dikeyCizgi.isaretler = [[değer, metin, renk], ...] (x ekseni değeri)
-Chart.register({ id: 'dikeyCizgi', afterDatasetsDraw(c, _, ayar) {
-  const isaretler = ayar && ayar.isaretler; if (!isaretler || !isaretler.length) return;
-  const { ctx, chartArea: a, scales: { x } } = c;
-  ctx.save(); ctx.font = `600 10.5px ${Chart.defaults.font.family}`; ctx.textAlign = 'center';
-  isaretler.forEach(([deger, metin, renk]) => {
-    const px = x.getPixelForValue(deger);
-    if (px == null || Number.isNaN(px) || px < a.left - 1 || px > a.right + 1) return;
-    ctx.strokeStyle = renk || '#8b90a3'; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(px, a.top); ctx.lineTo(px, a.bottom); ctx.stroke();
-    // Kenara yakın etiketler grafiğin içine hizalanır
-    const w = ctx.measureText(metin).width / 2;
-    ctx.textAlign = px + w > c.width / (c.currentDevicePixelRatio || 1) - 2 ? 'right' : px - w < 2 ? 'left' : 'center';
-    ctx.setLineDash([]); ctx.fillStyle = renk || '#5f6478'; ctx.fillText(metin, px, a.top - 5);
-  });
-  ctx.restore();
-} });
 
 /**
  * What-if bölümünü bir ekrana yerleştirir.
@@ -245,6 +228,7 @@ async function kararBari(hedef, soru) {
     const liste = (a) => a.map(kacis).join(', ');
     $('#' + id('hedef')).innerHTML = soru === 'S3' ? (ex.length ? `<b>Express ağına alınan:</b> ${liste(ex)}` : '')
       : il ? (h[0].acik > 0 ? `<b>Üretimine göre eksik satıcı:</b> ${fmt(h[0].acik, 0)}` : `${kacis(r.kapsam.ad)} ilinde üretimine göre satıcı açığı yok`)
+        : !varsayilan.oran_esigi ? `Bu bölgede üretim payı satıcı payını aşan il yok. <b>İndirim bölgenin tümüne uygulanır:</b> ${liste(h.map((x) => x.ad))}`
         : h.length ? `<b>İndirim uygulanan iller:</b> ${liste(h.map((x) => x.ad))}` : 'Bu bölgede oran eşiğinin üzerinde il yok';
   }
 
@@ -258,21 +242,19 @@ async function kararBari(hedef, soru) {
 
     // 1) Bölge planı ve genel büyüme (12 ay)
     $('#' + id('buyumeBaslik')).textContent = TR ? 'Plan ve genel büyüme' : `${k.ad}: plan ve genel büyüme`;
-    $('#' + id('buyumeAlt')).textContent = `Bugüne göre birikimli e-ticaret büyümesi (%), mevsim etkisi hariç · ` + (soru === 'S3' ? 'çubuk: planın birikimli yatırımı (mn ₺)' : 'turuncu: planla gelen ek satış dahil');
-    const cizgi = (label, data, renk, ek = {}) => ({ type: 'line', label, data, borderColor: renk, backgroundColor: renk, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 4, cubicInterpolationMode: 'monotone', yAxisID: 'y', order: 0, ...ek });
-    const yatirim = sn.seyir.yatirim;
+    $('#' + id('buyumeAlt')).textContent = `Bugüne göre birikimli e-ticaret büyümesi (%), mevsim etkisi hariç · ` + (soru === 'S3' ? 'turuncu: planla teslim süresindeki değişim (%)' : 'turuncu: planla gelen ek satış dahil');
+    const cizgi = (label, data, renk, ek = {}) => ({ type: 'line', label, data, borderColor: renk, backgroundColor: renk, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 4, cubicInterpolationMode: 'monotone', ...ek });
     grafikGuncelle(id('buyume'), {
       type: 'bar',
       data: { labels: r.donem.aylar, datasets: [
         cizgi('Türkiye geneli (genel büyüme)', b.turkiye, R.griKoyu, { borderDash: [6, 4] }),
         ...(TR ? [] : [cizgi(soru === 'S3' ? k.ad : `${k.ad} (plansız)`, b.kapsam.seri, R.mavi)]),
         ...(soru === 'S4' ? [cizgi(`${k.ad} (planla)`, planli(b.kapsam), R.tur)]
-          : [{ type: 'bar', label: 'Plan yatırımı (mn ₺)', data: yatirim, backgroundColor: R.turAcik, ...cubuk, yAxisID: 'y2', order: 1 }]),
+          : [cizgi('Teslim süresi (planla)', sn.seyir.tr_teslim.map((x) => (x / k.ort_teslim_saat - 1) * 100), R.tur)]),
       ] },
       options: { animation: { duration: 250 }, interaction: { mode: 'index', intersect: false },
-        plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.dataset.yAxisID === 'y2' ? fmt(c.raw, 1) : yuzde(c.raw)}` } } },
-        scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { callback: (v) => '%' + fmt(v, 0) } },
-          ...(soru === 'S3' ? { y2: { position: 'right', beginAtZero: true, suggestedMax: Math.max(1, yatirim[11] * 1.6), grid: { display: false }, title: { display: true, text: 'mn ₺' }, ticks: { callback: eksenFmt } } } : {}) } },
+        plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${yuzde(c.raw)}` } } },
+        scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: (c) => (c.tick.value === 0 ? R.griKoyu : '#eef0f5') }, ticks: { callback: (v) => yuzde(v).replace(',0', '') } } } },
     });
 
     // Bir bölgeye / ile tıklayınca plan oraya taşınır
@@ -350,11 +332,9 @@ async function kararBari(hedef, soru) {
         plugins: { legend: { position: 'top', align: 'start' }, tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${fmt(c.raw)} sa` } } } } };
     } else {
       config = { type: 'bar', data: { labels: ay, datasets: [
-        { type: 'line', label: 'Birikimli net etki (mn ₺)', data: a.map((x) => x.kumulatif), borderColor: R.mavi, backgroundColor: R.mavi, borderWidth: 2, pointRadius: 2.5, tension: 0.3, yAxisID: 'y2', order: 0 },
-        { type: 'bar', label: 'Yeni satıcı (teşvikle)', data: a.map((x) => x.tesvik_satici), backgroundColor: R.tur, ...cubuk, borderSkipped: false, order: 1 },
-      ] }, options: { scales: { x: { grid: { display: false } }, y: { beginAtZero: true, title: { display: true, text: 'satıcı' }, ticks: { callback: (v) => fmt(v, 0) } },
-        y2: { position: 'right', grid: { display: false }, title: { display: true, text: 'mn ₺' }, ticks: { callback: (v) => fmt(v, 0) } } },
-        plugins: { legend: { position: 'top', align: 'start' }, tooltip: { mode: 'index', callbacks: { label: (c) => `${c.dataset.label}: ${fmt(c.raw, 0)}` } } } } };
+        { label: 'Birikimli net etki', data: a.map((x) => x.kumulatif), backgroundColor: a.map((x) => (x.kumulatif < 0 ? R.mavi : R.tur)), ...cubuk, borderSkipped: false },
+      ] }, options: { layout: { padding: { top: 20 } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grace: '8%', ticks: { callback: eksenFmt } } },
+        plugins: { legend: { display: false }, degerEtiketi: { goster: true, metin: (v, i) => (i === 5 || i === 11 ? fmt(v, 0) : null) }, tooltip: { callbacks: { label: (c) => `Birikimli net etki: ${fmt(c.raw, 0)} mn ₺` } } } } };
     }
     config.options = { layout: { padding: { top: 8 } }, animation: { duration: 250 }, ...config.options };
     grafikGuncelle(id('detay'), config);

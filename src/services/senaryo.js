@@ -28,7 +28,7 @@ const VARSAYILAN = {
   roas_buyuksehir: 6, roas_anadolu: 9, doygunluk: 1, gecikme_buyuksehir: 1, gecikme_anadolu: 3,
   esneklik: 1.5, katilim: 35, bnpl_etkisi: 0.4, net_komisyon: 12.42,
   gelal_tavan: 40, teslim_etkisi: 35, maliyet_etkisi: 30, express_etkisi: 15, nokta_maliyeti: 40, dolap_maliyeti: 350, express_maliyeti: 25,
-  yakalama: 0.6, satici_aylik_satis: 120, olgunlasma: 3, ort_komisyon: 15, edinme_maliyeti: 15,
+  yakalama: 0.6, dogal_artis: 10, satici_aylik_satis: 120, olgunlasma: 3, ort_komisyon: 15, edinme_maliyeti: 15,
 };
 
 // Ekranlarda gösterilen sonuç göstergeleri (ilk gösterge çubuk grafiğin varsayılanıdır)
@@ -262,8 +262,10 @@ function kapsamTanimlari(soru, kapsam, veri) {
   const ilgili = veri.tanimlar.filter((d) => d.soru === 'ORTAK' || d.soru === soru)
     .map((d) => ({ ...d, min_deger: Number(d.min_deger), max_deger: Number(d.max_deger), adim: Number(d.adim), varsayilan: Number(d.varsayilan) }));
   if (kapsam.tur === 'TR') return ilgili;
-  return ilgili.filter((d) => d.anahtar !== 'oran_esigi' || kapsam.tur === 'bolge') // tek ilde hedef, ilin kendisidir
+  const enOran = soru === 'S4' && kapsam.tur === 'bolge' ? enYuksekOran(kapsam, veri) : 0;
+  return ilgili.filter((d) => d.anahtar !== 'oran_esigi' || enOran >= d.min_deger) // tek ilde ve satıcı açığı olmayan bölgede eşik yoktur
     .map((d) => {
+      if (d.anahtar === 'oran_esigi') return { ...d, max_deger: Math.min(d.max_deger, +(Math.floor(enOran / d.adim + 1e-9) * d.adim).toFixed(2)) }; // eşik, bölgenin en yüksek oranını aşmaz
       if (d.olcek !== 'mutlak') return d;
       if (d.anahtar === 'express_il') {
         const n = kapsam.iller.length, secili = enYavas(veri.iller, d.varsayilan);
@@ -354,7 +356,9 @@ const S3 = {
 //   Açık = (üretim payı − satıcı payı) × toplam satıcı  (üretimine göre eksik satıcı)
 //   Teşvik süresince her ay açığın (yakalama × indirim × esneklik)%'i kapanır.
 //   İndirim, teşvik süresince hedef illerdeki tüm satıcılara uygulanır.
-//   Hedef: kapsamda oranı eşiğin üzerindeki iller (üretim payı ≥ %0,5); tek il seçildiyse o ilin kendisi.
+//   Açığı olmayan ilde teşvik, doğal satıcı kazanımını hızlandırır: doğal yeni satıcı × (dogal_artis × indirim × esneklik)%
+//   Hedef: kapsamda oranı eşiğin üzerindeki iller (üretim payı ≥ %0,5); tek il seçildiyse o ilin kendisi,
+//   bölgede oranı 1'i geçen il yoksa (Doğu Anadolu) bölgenin tüm illeri.
 // =====================================================================
 function s4Oranlar(veri) {
   const tIhr = toplam(veri.iller, (i) => i.ihracat_milyon_usd), tSat = toplam(veri.iller, (i) => i.satici_sayisi);
@@ -363,11 +367,17 @@ function s4Oranlar(veri) {
     return { uretim, oran: uretim / satici, acik: Math.max(0, ((uretim - satici) / 100) * tSat) };
   };
 }
+// Bölgede hedef olabilecek illerin (üretim payı ≥ %0,5) en yüksek oranı; yoksa 0
+function enYuksekOran(kapsam, veri) {
+  const oranlar = s4Oranlar(veri);
+  return Math.max(0, ...kapsam.iller.map(oranlar).filter((r) => r.uretim >= 0.5).map((r) => r.oran));
+}
 const s4Hedef = (p, r) => p.oran_esigi == null || (r.uretim >= 0.5 && r.oran >= p.oran_esigi);
 const S4 = {
   hucre(p, iller, o) {
     const { V, ps } = o, oranlar = s4Oranlar(o.veri);
     const hiz = (V.yakalama / 100) * p.komisyon_indirimi * ps.satici_esneklik;
+    const dogalHiz = (V.dogal_artis / 100) * p.komisyon_indirimi * ps.satici_esneklik;
     const S0 = V.satici_aylik_satis / 1000; // milyon ₺ / ay
     const olgun = (yas) => 1 - Math.exp(-yas / V.olgunlasma);
     return ilIl(iller, (i) => {
@@ -378,8 +388,8 @@ const S4 = {
       return o.aylar.map((a, k) => {
         const satis = o.satis(i, k);
         if (!hedef) return { satis, tesvik_satici: 0, ek: 0, net: 0 };
-        const aktif = a.t <= p.tesvik_suresi, tesvik = aktif ? acik * hiz : 0;
-        acik -= tesvik; kohort.push(tesvik);
+        const aktif = a.t <= p.tesvik_suresi, tesvik = !aktif ? 0 : r.acik > 0 ? acik * hiz : dogal * dogalHiz;
+        if (r.acik > 0) acik -= tesvik; kohort.push(tesvik);
         const ek = toplam(kohort.map((n, c) => n * S0 * olgun(k - c + 0.5)));
         const mevcut = i.satici_sayisi * S0 + toplam(kohort.map((_, c) => dogal * S0 * olgun(k - c + 0.5)));
         const ind = aktif ? p.komisyon_indirimi : 0;

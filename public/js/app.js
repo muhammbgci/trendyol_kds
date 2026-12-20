@@ -47,6 +47,24 @@ Chart.defaults.maintainAspectRatio = false;
 Chart.defaults.scale.grid.color = '#eef0f5';
 Chart.defaults.scale.border.display = false;
 
+// Dikey kesikli çizgi: options.plugins.dikeyCizgi.isaretler = [[değer, metin, renk], ...] (x ekseni değeri)
+Chart.register({ id: 'dikeyCizgi', afterDatasetDraw(c, args, ayar) {
+  if (args.index !== 0) return; // en son çizilen veri kümesi 0'dır: çizgi çubukların üstünde, değer etiketlerinin altında kalır
+  const isaretler = ayar && ayar.isaretler; if (!isaretler || !isaretler.length) return;
+  const { ctx, chartArea: a, scales: { x } } = c;
+  ctx.save(); ctx.font = `600 10.5px ${Chart.defaults.font.family}`; ctx.textAlign = 'center';
+  isaretler.forEach(([deger, metin, renk]) => {
+    const px = x.getPixelForValue(deger);
+    if (px == null || Number.isNaN(px) || px < a.left - 1 || px > a.right + 1) return;
+    ctx.strokeStyle = renk || '#8b90a3'; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(px, a.top); ctx.lineTo(px, a.bottom); ctx.stroke();
+    // Kenara yakın etiketler grafiğin içine hizalanır
+    const w = ctx.measureText(metin).width / 2;
+    ctx.textAlign = px + w > c.width / (c.currentDevicePixelRatio || 1) - 2 ? 'right' : px - w < 2 ? 'left' : 'center';
+    ctx.setLineDash([]); ctx.fillStyle = renk || '#5f6478'; ctx.fillText(metin, px, a.top - 5);
+  });
+  ctx.restore();
+} });
+
 // Çubuk ucuna / noktaya değer yazan küçük eklenti
 Chart.register({
   id: 'degerEtiketi',
@@ -55,7 +73,8 @@ Chart.register({
     const { ctx } = chart;
     ctx.save();
     ctx.font = `600 11px ${Chart.defaults.font.family}`;
-    ctx.fillStyle = R.metin;
+    ctx.fillStyle = R.metin; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+    const yaz = (m, x, y) => { ctx.strokeText(m, x, y); ctx.fillText(m, x, y); }; // beyaz kenar: çizgilerin üzerinde okunur
     chart.data.datasets.forEach((ds, di) => {
       if (ayar.yalnizca != null && ayar.yalnizca !== di) return;
       chart.getDatasetMeta(di).data.forEach((el, i) => {
@@ -64,15 +83,15 @@ Chart.register({
         const negatif = (typeof ds.data[i] === 'number' ? ds.data[i] : 0) < 0;
         if (chart.config.type === 'bubble') {
           ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-          ctx.fillText(metin, el.x, el.y - el.options.radius - 3);
+          yaz(metin, el.x, el.y - el.options.radius - 3);
         } else if (chart.options.indexAxis === 'y') {
           // Negatif değerlerin etiketi sıfır çizgisinin sağına yazılır (eksen etiketleriyle çakışmasın)
           const x = negatif ? chart.scales.x.getPixelForValue(0) : el.x;
           ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-          ctx.fillText(metin, x + 6, el.y);
+          yaz(metin, x + 6, el.y);
         } else {
-          ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-          ctx.fillText(metin, el.x, el.y - 4);
+          ctx.textAlign = 'center'; ctx.textBaseline = negatif ? 'top' : 'bottom';
+          yaz(metin, el.x, el.y + (negatif ? 4 : -4));
         }
       });
     });
@@ -87,6 +106,7 @@ function grafik(id, config) {
   return grafikler[id];
 }
 const cubuk = { borderRadius: 4, borderSkipped: 'start', maxBarThickness: 26 };
+const ayrikCubuk = { borderColor: '#fff', borderWidth: { right: 2 }, borderRadius: 4, borderSkipped: false, maxBarThickness: 22 }; // yığılmış çubuk: parçalar arası 2 px boşluk
 
 // ---------------- Ortak bileşenler ----------------
 function kpiCiz(hedef, kartlar) {
@@ -412,28 +432,29 @@ async function lojistikYukle() {
       gelal_100bin: { ad: 'Gel-Al / 100 bin kişi', birim: (v) => fmt(v), ters: true },
     },
   });
-  grafik('gLojDagilim', {
-    type: 'scatter',
-    data: { datasets: [
-      { label: '55 saati aşan iller', data: d.iller.filter((i) => i.ort_teslim_saat > 55).map((i) => ({ x: i.gelal_100bin, y: i.ort_teslim_saat, ad: i.ad })), backgroundColor: R.tur, pointRadius: 5 },
-      { label: 'Diğer iller', data: d.iller.filter((i) => i.ort_teslim_saat <= 55).map((i) => ({ x: i.gelal_100bin, y: i.ort_teslim_saat, ad: i.ad })), backgroundColor: R.mavi + '88', pointRadius: 4 },
-    ] },
-    options: { plugins: { legend: { position: 'top', align: 'start' }, tooltip: { callbacks: { label: (c) => `${c.raw.ad}: ${fmt(c.raw.y)} sa · Gel-Al ${fmt(c.raw.x)}` } },
-      dikeyCizgi: { isaretler: [[o.tr_yogunluk, `TR ${fmt(o.tr_yogunluk)}`]] } },
-      scales: { x: { title: { display: true, text: 'Gel-Al noktası / 100 bin kişi' } }, y: { title: { display: true, text: 'Teslim süresi (saat)' } } } },
-  });
-  const dolapli = d.iller.filter((i) => i.akilli_dolap > 0).length;
-  grafik('gLojDolap', {
-    type: 'doughnut',
-    data: { labels: [`Dolap var (${dolapli} il)`, `Dolap yok (${81 - dolapli} il)`], datasets: [{ data: [dolapli, 81 - dolapli], backgroundColor: [R.yesil, R.gri], borderColor: '#fff', borderWidth: 3 }] },
-    options: { cutout: '64%', plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => `${c.label}` } } } },
-    plugins: [{ id: 'merkez', afterDraw(c) {
-      const { ctx, chartArea: a } = c; const x = (a.left + a.right) / 2, y = (a.top + a.bottom) / 2;
-      ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = R.metin; ctx.font = `750 30px ${Chart.defaults.font.family}`; ctx.fillText(`${dolapli}/81`, x, y + 4);
-      ctx.font = `500 12px ${Chart.defaults.font.family}`; ctx.fillStyle = R.metin2; ctx.fillText('ilde akıllı dolap', x, y + 24); ctx.restore();
-    } }],
-  });
   const bl = d.bolgeler;
+  // Gel-Al yoğunluğu ve akıllı dolap: bölge bölge
+  grafik('gLojYogunluk', {
+    type: 'bar',
+    data: { labels: bl.map((b) => b.bolge), datasets: [{ data: bl.map((b) => b.gelal_100bin), backgroundColor: bl.map((b) => (b.gelal_100bin < o.tr_yogunluk ? R.tur : R.gri)), ...cubuk, maxBarThickness: 22 }] },
+    options: { indexAxis: 'y', layout: { padding: { right: 44, top: 18 } },
+      plugins: { legend: { display: false }, degerEtiketi: { goster: true, metin: (v) => fmt(v) },
+        dikeyCizgi: { isaretler: [[o.tr_yogunluk, `TR ${fmt(o.tr_yogunluk)}`, R.metin]] },
+        tooltip: { callbacks: { label: (c) => `100 bin kişiye ${fmt(c.raw)} Gel-Al noktası (TR ${fmt(o.tr_yogunluk)})` } } },
+      scales: { x: { beginAtZero: true }, y: { grid: { display: false } } } },
+  });
+  const dolap = bl.map((b) => { const g = d.iller.filter((i) => i.bolge === b.bolge); return { var: g.filter((i) => i.akilli_dolap > 0).length, toplam: g.length }; });
+  grafik('gLojDolap', {
+    type: 'bar',
+    data: { labels: bl.map((b) => b.bolge), datasets: [
+      { label: 'Dolabı olan il', data: dolap.map((x) => x.var), backgroundColor: R.mavi, ...ayrikCubuk },
+      { label: 'Dolabı olmayan il', data: dolap.map((x) => x.toplam - x.var), backgroundColor: R.gri, ...ayrikCubuk },
+    ] },
+    options: { indexAxis: 'y', layout: { padding: { right: 90 } },
+      plugins: { legend: { position: 'top', align: 'start' }, degerEtiketi: { goster: true, yalnizca: 1, metin: (_, i) => `${dolap[i].var} / ${dolap[i].toplam} il` },
+        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.raw}` } } },
+      scales: { x: { stacked: true, ticks: { precision: 0 } }, y: { stacked: true, grid: { display: false } } } },
+  });
   grafik('gLojistik', {
     type: 'bar',
     data: { labels: bl.map((b) => b.bolge), datasets: [{ data: bl.map((b) => b.ort_teslim_saat), backgroundColor: bl.map((b) => (b.ort_teslim_saat > o.tr_teslim ? R.tur : R.gri)), ...cubuk, maxBarThickness: 22 }] },
@@ -484,34 +505,41 @@ async function saticiYukle() {
       scales: { x: { ticks: { callback: (v) => '%' + v } }, y: { grid: { display: false } } },
     },
   });
+  // Bölgelerin üretimdeki ve satıcı sayısındaki payı
   grafik('gSaticiBolge', {
     type: 'bar',
-    data: { labels: d.bolgeler.map((b) => b.bolge), datasets: [{ data: d.bolgeler.map((b) => b.pay), backgroundColor: R.mavi, ...cubuk, maxBarThickness: 20 }] },
+    data: { labels: d.bolgeler.map((b) => b.bolge), datasets: [
+      { label: 'Üretim (ihracat) payı', data: d.bolgeler.map((b) => b.uretim_payi), backgroundColor: R.tur, ...cubuk, maxBarThickness: 14 },
+      { label: 'Satıcı payı', data: d.bolgeler.map((b) => b.pay), backgroundColor: R.gri, ...cubuk, maxBarThickness: 14 },
+    ] },
     options: {
-      indexAxis: 'y', layout: { padding: { right: 56 } },
-      plugins: { legend: { display: false }, degerEtiketi: { goster: true, metin: (v) => '%' + fmt(v) },
-        tooltip: { callbacks: { label: (c) => `%${fmt(c.raw)} · ${fmt(d.bolgeler[c.dataIndex].satici_sayisi, 0)} satıcı` } } },
+      indexAxis: 'y', layout: { padding: { right: 48 } },
+      plugins: { legend: { position: 'top', align: 'start' }, degerEtiketi: { goster: true, metin: (v) => '%' + fmt(v) },
+        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: %${fmt(c.raw)}`, afterBody: (c) => `${fmt(d.bolgeler[c[0].dataIndex].satici_sayisi, 0)} satıcı` } } },
       scales: { x: { ticks: { callback: (v) => '%' + v } }, y: { grid: { display: false } } },
     },
   });
-  const mx = Math.max(...d.iller.map((i) => Math.max(i.uretim_payi, i.satici_payi)));
-  grafik('gSaticiDagilim', {
-    type: 'scatter',
-    data: { datasets: [
-      { label: 'İl', data: d.iller.map((i) => ({ x: i.uretim_payi, y: i.satici_payi, ad: i.ad, oran: i.oran })), backgroundColor: d.iller.map((i) => (i.oran > 1.5 ? R.tur : R.mavi + '99')), pointRadius: 5 },
-      { type: 'line', label: 'Üretim payı = satıcı payı', data: [{ x: 0.1, y: 0.1 }, { x: mx * 1.2, y: mx * 1.2 }], borderColor: R.griKoyu, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 },
-    ] },
-    options: { plugins: { legend: { position: 'top', align: 'start', labels: { filter: (l) => l.datasetIndex === 1 } },
-      tooltip: { filter: (c) => c.datasetIndex === 0, callbacks: { label: (c) => `${c.raw.ad}: üretim %${fmt(c.raw.x, 2)} · satıcı %${fmt(c.raw.y, 2)} · oran ${fmt(c.raw.oran)}×` } } },
-      scales: { x: { type: 'logarithmic', min: 0.3, title: { display: true, text: 'Üretim (ihracat) payı, % · log' }, ticks: { callback: (v) => ([0.5, 1, 2, 5, 10, 20, 40].includes(v) ? '%' + v : '') } },
-        y: { type: 'logarithmic', min: 0.1, title: { display: true, text: 'Satıcı payı, % · log' }, ticks: { callback: (v) => ([0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 40].includes(v) ? '%' + v : '') } } } },
-  });
-  const gruplar = [['Fazla temsil (oran < 1)', (i) => i.oran < 1, R.mavi], ['Dengeli (1 – 1,5)', (i) => i.oran >= 1 && i.oran <= 1.5, R.gri], ['Az temsil (oran > 1,5)', (i) => i.oran > 1.5, R.tur]];
-  grafik('gSaticiGrup', {
+  // Üretimine göre eksik satıcı: il il ve bölge bölge
+  const ek = d.iller.filter((i) => i.eksik_satici > 0).sort((a, b) => b.eksik_satici - a.eksik_satici);
+  grafik('gSaticiEksik', {
     type: 'bar',
-    data: { labels: gruplar.map((g) => g[0]), datasets: [{ data: gruplar.map((g) => d.iller.filter(g[1]).length), backgroundColor: gruplar.map((g) => g[2]), ...cubuk, maxBarThickness: 70 }] },
-    options: { layout: { padding: { top: 22 } }, plugins: { legend: { display: false }, degerEtiketi: { goster: true, metin: (v) => `${v} il` }, tooltip: { callbacks: { label: (c) => `${c.raw} il` } } },
-      scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 } } } },
+    data: { labels: ek.map((i) => i.ad), datasets: [
+      { label: 'Bugünkü satıcı', data: ek.map((i) => i.satici_sayisi), backgroundColor: R.gri, ...ayrikCubuk },
+      { label: 'Üretimine göre eksik satıcı', data: ek.map((i) => i.eksik_satici), backgroundColor: R.tur, ...ayrikCubuk },
+    ] },
+    options: { indexAxis: 'y', layout: { padding: { right: 84 } },
+      plugins: { legend: { position: 'top', align: 'start' }, degerEtiketi: { goster: true, yalnizca: 1, metin: (v) => `${fmt(v, 0)} eksik` },
+        tooltip: { mode: 'index', callbacks: { label: (c) => `${c.dataset.label}: ${fmt(c.raw, 0)}` } } },
+      scales: { x: { stacked: true, ticks: { callback: (v) => fmt(v, 0) } }, y: { stacked: true, grid: { display: false }, ticks: { autoSkip: false } } } },
+  });
+  const eb = [...d.bolgeler].sort((a, b) => b.eksik_satici - a.eksik_satici);
+  grafik('gSaticiEksikBolge', {
+    type: 'bar',
+    data: { labels: eb.map((b) => b.bolge), datasets: [{ data: eb.map((b) => b.eksik_satici), backgroundColor: R.tur, ...cubuk, maxBarThickness: 22 }] },
+    options: { indexAxis: 'y', layout: { padding: { right: 60 } },
+      plugins: { legend: { display: false }, degerEtiketi: { goster: true, metin: (v) => fmt(v, 0) },
+        tooltip: { callbacks: { label: (c) => `${fmt(c.raw, 0)} eksik satıcı`, afterLabel: (c) => ek.filter((i) => i.bolge === eb[c.dataIndex].bolge).map((i) => `${i.ad}: ${fmt(i.eksik_satici, 0)}`) } } },
+      scales: { x: { ticks: { callback: (v) => fmt(v, 0) } }, y: { grid: { display: false } } } },
   });
   tabloCiz('#saticiTablo', [
     { ad: 'İl', f: (i) => `<b>${kacis(i.ad)}</b>` },

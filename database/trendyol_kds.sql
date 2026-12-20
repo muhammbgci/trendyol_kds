@@ -487,8 +487,8 @@ INSERT INTO `rol_yetkileri` (`rol_id`, `yetki_id`) VALUES
   (2, 2),
   (2, 3);
 INSERT INTO `yoneticiler` (`kullanici_adi`, `ad_soyad`, `sifre_hash`, `rol_id`) VALUES
-  ('admin', 'Pazarlama Direktörü', '$2b$10$laE8StDT1yjePncxB39H5.O81aXaQZ0cfSCoqJ2Bw39hxTELFqdqW', 1),
-  ('analist', 'Pazarlama Analisti', '$2b$10$IRHWUhVdKSV3FT95umUwl.2ypPS3a1XCL4LvfjyPVWlN.6.HSkqB6', 2);
+  ('admin', 'Pazarlama Direktörü', '$2b$10$ogz.0GyYk2yKgIL/lH5jDe/92ARsAymdoKbb3dYK7KwX/wZyp/3rO', 1),
+  ('analist', 'Pazarlama Analisti', '$2b$10$/CfYLlHY9h83lCfie1qU1OW4aLq06JfUn69E2IlyaI4Md1wEpZO.m', 2);
 
 -- B. Referans
 INSERT INTO `aylar` (`no`, `ad`, `kisa_ad`, `ceyrek`) VALUES
@@ -1135,6 +1135,7 @@ INSERT INTO `model_varsayimlari` (`soru_kodu`, `anahtar`, `deger`, `birim`, `aci
   ('S3', 'dolap_maliyeti', 350, 'bin ₺', 'Bir akıllı teslimat dolabının kurulum maliyeti.'),
   ('S3', 'express_maliyeti', 25, 'mn ₺', 'Bir ili Express ağına eklemenin kurulum maliyeti (aktarma noktası, araç).'),
   ('S4', 'yakalama', 0.6, '%/ay', 'Her 1 puan komisyon indiriminin, hedef ildeki açığın (üretime göre eksik satıcı) aylık kapanma hızı.'),
+  ('S4', 'dogal_artis', 10, '%', 'Satıcı açığı olmayan ilde her 1 puan komisyon indiriminin aylık doğal satıcı kazanımına eklediği artış.'),
   ('S4', 'satici_aylik_satis', 120, 'bin ₺', 'Olgunlaşmış bir satıcının aylık satışı.'),
   ('S4', 'olgunlasma', 3, 'ay', 'Yeni satıcının satışlarının oturma süresi.'),
   ('S4', 'ort_komisyon', 15, '%', 'Ortalama komisyon oranı.'),

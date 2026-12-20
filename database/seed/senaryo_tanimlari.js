@@ -71,6 +71,7 @@ const modelVarsayimlari = [
   ['S3', 'dolap_maliyeti', 350, 'bin ₺', 'Bir akıllı teslimat dolabının kurulum maliyeti.'],
   ['S3', 'express_maliyeti', 25, 'mn ₺', 'Bir ili Express ağına eklemenin kurulum maliyeti (aktarma noktası, araç).'],
   ['S4', 'yakalama', 0.6, '%/ay', 'Her 1 puan komisyon indiriminin, hedef ildeki açığın (üretime göre eksik satıcı) aylık kapanma hızı.'],
+  ['S4', 'dogal_artis', 10, '%', 'Satıcı açığı olmayan ilde her 1 puan komisyon indiriminin aylık doğal satıcı kazanımına eklediği artış.'],
   ['S4', 'satici_aylik_satis', 120, 'bin ₺', 'Olgunlaşmış bir satıcının aylık satışı.'],
   ['S4', 'olgunlasma', 3, 'ay', 'Yeni satıcının satışlarının oturma süresi.'],
   ['S4', 'ort_komisyon', 15, '%', 'Ortalama komisyon oranı.'],

@@ -140,8 +140,8 @@
         <div class="kart"><h3>Teslimatı en uzun 10 il</h3><p class="kart-alt">Kargo: maliyet endeksi (İstanbul = 100) · Gel-Al: 100 bin kişiye düşen nokta (Türkiye <span id="trYogunluk"></span>) · Dolap: akıllı teslimat dolabı</p><div class="tablo-kap"><table id="lojistikTablo"></table></div></div>
       </div>
       <div class="izgara k2">
-        <div class="kart"><h3>İller: Gel-Al yoğunluğu ve teslim süresi</h3><p class="kart-alt">Her nokta bir il · yatay: 100 bin kişiye düşen Gel-Al noktası · dikey: ortalama teslim süresi (saat) · turuncu: 55 saati aşan iller</p><div class="grafik-kutu yuksek"><canvas id="gLojDagilim"></canvas></div></div>
-        <div class="kart"><h3>Akıllı teslimat dolabı olan iller</h3><p class="kart-alt">81 il · dolap: kargoyu 7/24 teslim alınabilen akıllı dolap</p><div class="grafik-kutu yuksek"><canvas id="gLojDolap"></canvas></div></div>
+        <div class="kart"><h3>Bölgelere göre Gel-Al yoğunluğu</h3><p class="kart-alt">100 bin kişiye düşen Gel-Al noktası · turuncu = Türkiye ortalamasının altında</p><div class="grafik-kutu yuksek"><canvas id="gLojYogunluk"></canvas></div></div>
+        <div class="kart"><h3>Akıllı teslimat dolabı hangi bölgelerde var?</h3><p class="kart-alt">Dolabı olan il / bölgedeki il · dolap: kargoyu 7/24 teslim alınabilen akıllı dolap</p><div class="grafik-kutu yuksek"><canvas id="gLojDolap"></canvas></div></div>
       </div>
       <div id="kb-S3" class="kb-bolum"></div>
     </section>
@@ -153,12 +153,12 @@
       <div class="izgara k3" id="saticiKpi"></div>
       <div class="izgara k32">
         <div class="kart"><h3>Üretim payı ve satıcı payı</h3><p class="kart-alt">% · üretim payının satıcı payına oranı en yüksek 10 il · etikette oran</p><div class="grafik-kutu yuksek"><canvas id="gSatici"></canvas></div></div>
-        <div class="kart"><h3>Satıcıların bölgesel dağılımı</h3><p class="kart-alt">Trendyol'daki 250 bin iş ortağı · %</p><div class="grafik-kutu yuksek"><canvas id="gSaticiBolge"></canvas></div></div>
+        <div class="kart"><h3>Bölgelerin üretim ve satıcı payı</h3><p class="kart-alt">% · üretim payı satıcı payından büyükse bölge platformda az temsil ediliyor</p><div class="grafik-kutu yuksek"><canvas id="gSaticiBolge"></canvas></div></div>
       </div>
       <div class="kart"><h3>Üretim gücüne göre satıcısı az iller</h3><p class="kart-alt">Oran = üretim (ihracat) payı ÷ satıcı payı · 1'den büyükse il, üretimine göre platformda az temsil ediliyor · üretim payı %0,5'in altındaki iller hariç</p><div class="tablo-kap"><table id="saticiTablo"></table></div></div>
       <div class="izgara k2">
-        <div class="kart"><h3>Üretim payı ve satıcı payı (tüm büyük iller)</h3><p class="kart-alt">Her nokta bir il (üretim payı %0,5 ve üzeri) · kesikli çizgi: üretim payı = satıcı payı · çizginin altındaki iller üretimine göre platformda az temsil ediliyor · turuncu: oran 1,5×'ten büyük</p><div class="grafik-kutu yuksek"><canvas id="gSaticiDagilim"></canvas></div></div>
-        <div class="kart"><h3>İllerin temsil durumu</h3><p class="kart-alt">Üretim payı %0,5 ve üzeri iller · oran = üretim payı ÷ satıcı payı</p><div class="grafik-kutu yuksek"><canvas id="gSaticiGrup"></canvas></div></div>
+        <div class="kart"><h3>Üretimine göre kaç satıcı eksik?</h3><p class="kart-alt">Eksik = üretim payına denk satıcı sayısı − bugünkü satıcı · üretim payı %0,5 ve üzeri iller</p><div class="grafik-kutu yuksek"><canvas id="gSaticiEksik"></canvas></div></div>
+        <div class="kart"><h3>Eksik satıcılar hangi bölgelerde?</h3><p class="kart-alt">Soldaki illerin bölge toplamı · satıcı sayısı</p><div class="grafik-kutu yuksek"><canvas id="gSaticiEksikBolge"></canvas></div></div>
       </div>
       <div id="kb-S4" class="kb-bolum"></div>
     </section>

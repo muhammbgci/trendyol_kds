@@ -145,11 +145,12 @@ function saticiUretim(iller) {
       plaka: i.plaka, ad: i.ad, bolge: i.bolge, buyuksehir: !!i.buyuksehir, satici_sayisi: i.satici_sayisi,
       ihracat_milyon_usd: i.ihracat_milyon_usd, buyume_orani: i.buyume_orani,
       uretim_payi: yuvarla(uretim, 2), satici_payi: yuvarla(satici, 2), oran: yuvarla(uretim / satici, 2),
+      eksik_satici: Math.max(0, Math.round(((uretim - satici) / 100) * tSat)), // üretim payına denk satıcı sayısı − bugünkü satıcı
     };
   });
   const anlamli = liste.filter((i) => i.uretim_payi >= 0.5); // küçük illerde oran yanıltıcı olabilir
-  const bolge = {};
-  iller.forEach((i) => { bolge[i.bolge] = (bolge[i.bolge] || 0) + i.satici_sayisi; });
+  const bolge = {}, bolgeIhr = {};
+  iller.forEach((i) => { bolge[i.bolge] = (bolge[i.bolge] || 0) + i.satici_sayisi; bolgeIhr[i.bolge] = (bolgeIhr[i.bolge] || 0) + i.ihracat_milyon_usd; });
   return {
     ozet: {
       toplam_satici: tSat,
@@ -157,7 +158,8 @@ function saticiUretim(iller) {
       acik_il: anlamli.filter((i) => i.oran > 1.5).length,
       en_yuksek: [...anlamli].sort((x, y) => y.oran - x.oran)[0],
     },
-    bolgeler: Object.entries(bolge).map(([ad, s]) => ({ bolge: ad, satici_sayisi: s, pay: yuvarla((s / tSat) * 100, 1) })).sort((x, y) => y.satici_sayisi - x.satici_sayisi),
+    bolgeler: Object.entries(bolge).map(([ad, s]) => ({ bolge: ad, satici_sayisi: s, pay: yuvarla((s / tSat) * 100, 1),
+      uretim_payi: yuvarla((bolgeIhr[ad] / tIhr) * 100, 1), eksik_satici: toplam(anlamli.filter((i) => i.bolge === ad), (i) => i.eksik_satici) })).sort((x, y) => y.satici_sayisi - x.satici_sayisi),
     // Üretim payı satıcı payını en çok aşan iller (üretim payı ≥ %0,5)
     iller: anlamli.sort((x, y) => y.oran - x.oran),
   };
