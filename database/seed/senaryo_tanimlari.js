@@ -38,12 +38,12 @@ const parametreler = [
   ['S1', 'anadolu_payi', "Bütçenin Anadolu'ya (78 il) ayrılan payı", '%', 'oran', 0, 100, 5, 40, 'Kalanı İstanbul, Ankara ve İzmir için kullanılır.'],
 
   ['S2', 'indirim_orani', 'Kampanya dönemi ortalama indirim', '%', 'oran', 0, 40, 1, 15, 'Efsane Kasım, Ramazan, bayram ve özel günlerde kampanyalı ürünlerdeki ortalama indirim.'],
-  ['S2', 'platform_katkisi', 'İndirimin platformca karşılanan kısmı', '%', 'oran', 0, 100, 5, 30, 'Kalan kısmı satıcı karşılar.'],
+  ['S2', 'platform_katkisi', 'İndirimin platformca karşılanan kısmı', '%', 'oran', 0, 100, 5, 10, 'Pazaryeri kampanyalarında indirimin büyük kısmını satıcı karşılar; varsayılan %10 (tahmin). Kalan kısmı satıcı karşılar.'],
   ['S2', 'bnpl_payi', 'Alışveriş kredisi / BNPL ödeme payı', '%', 'oran', 2, 20, 0.5, 4.8, "Bugün 'Diğer (cüzdan, BNPL vb.)' payı %4,8 (ETBİS 2025)."],
 
   ['S3', 'yeni_gelal', 'Yeni Gel-Al noktası', 'adet', 'mutlak', 0, 6000, 250, 1500, 'Bugün 10.000 nokta. Noktalar 12 ayda eşit hızla açılır; nüfusu ve teslim süresi yüksek illere daha çok nokta düşer.'],
   ['S3', 'yeni_dolap', 'Yeni akıllı teslimat dolabı', 'adet', 'mutlak', 0, 1500, 50, 300, 'Bugün 26 ilde 1.800 dolap. Bir dolap 2 Gel-Al noktası kapasitesinde sayılır.'],
-  ['S3', 'express_il', 'Trendyol Express ağına eklenen il', 'il', 'mutlak', 0, 30, 1, 5, 'Teslim süresi en uzun illerden başlayarak ağa eklenen il sayısı.'],
+  ['S3', 'express_il', 'Trendyol Express ağına eklenen il', 'il', 'mutlak', 0, 30, 1, 10, 'Teslim süresi en uzun illerden başlayarak ağa eklenen il sayısı.'],
 
   ['S4', 'komisyon_indirimi', 'Hedef illerde komisyon indirimi', 'puan', 'oran', 0, 10, 0.5, 3, 'Teşvik süresince hedef illerdeki tüm satıcılara uygulanır.'],
   ['S4', 'tesvik_suresi', 'Teşvik süresi', 'ay', 'oran', 3, 12, 1, 6, 'İndirimin uygulandığı ay sayısı.'],
@@ -66,7 +66,7 @@ const modelVarsayimlari = [
   ['S3', 'gelal_tavan', 40, '%', 'Gel-Al ve dolapla teslim alınan siparişlerin ulaşabileceği en yüksek pay.'],
   ['S3', 'teslim_etkisi', 35, '%', "Gel-Al'a kayan siparişlerde teslim süresindeki kısalma."],
   ['S3', 'maliyet_etkisi', 30, '%', "Gel-Al'a kayan siparişlerde kargo maliyetindeki düşüş."],
-  ['S3', 'express_etkisi', 15, '%', 'Express ağına eklenen ilde teslim süresindeki kısalma.'],
+  ['S3', 'express_etkisi', 25, '%', 'Express ağına eklenen ilde teslim süresindeki kısalma (aktarma merkezi atlanır, dağıtım ertesi güne iner).'],
   ['S3', 'nokta_maliyeti', 40, 'bin ₺', 'Bir Gel-Al noktasının kurulum maliyeti (terminal, tabela, eğitim).'],
   ['S3', 'dolap_maliyeti', 350, 'bin ₺', 'Bir akıllı teslimat dolabının kurulum maliyeti.'],
   ['S3', 'express_maliyeti', 25, 'mn ₺', 'Bir ili Express ağına eklemenin kurulum maliyeti (aktarma noktası, araç).'],
@@ -93,6 +93,7 @@ const ornekSenaryolar = [
   ['S3', 'Güneydoğu Anadolu: 500 Gel-Al noktası', 'baz', { yeni_gelal: 500, yeni_dolap: 0, express_il: 0 }, '', 'Güneydoğu Anadolu'],
   ['S4', 'Karadeniz: 5 puan indirim, 12 ay', 'baz', { komisyon_indirimi: 5, tesvik_suresi: 12, oran_esigi: 0 }, '', 'Karadeniz'],
   ['S4', 'Akdeniz: 5 puan indirim, 12 ay', 'baz', { komisyon_indirimi: 5, tesvik_suresi: 12, oran_esigi: 0 }, '', 'Akdeniz'],
+  ['S4', 'Karadeniz: 5 puan, 3 ay, satıcı açığı olan iller', 'baz', { komisyon_indirimi: 5, tesvik_suresi: 3, oran_esigi: 1 }, '', 'Karadeniz'],
 ];
 
 const ekKaynaklar = [

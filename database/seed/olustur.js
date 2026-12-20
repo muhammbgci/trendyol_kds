@@ -96,11 +96,21 @@ const saticiSayilari = tamSayiDagit(ilSaticiPay, TRENDYOL_SATICI);
 il.forEach((i, k) => { i.saticiSayisi = saticiSayilari[k]; });
 
 // ---- 4) İhracat (üretim potansiyeli göstergesi) -------------------------
+// İl ihracat profili (TAHMİN): resmi ilk 15 il dışındaki illerde, bilinen ihracat merkezleri (sanayi, fındık / çay,
+// sınır ticareti) bölge ortalamasından yüksek, sanayisi zayıf iller düşük ağırlık alır. Toplam ("diğer" 4.572 mn $) değişmez.
+const IHRACAT_IL_KATSAYI = {
+  38: 2.2, 42: 2.0, 46: 1.8, 10: 1.5, 81: 2.0, 14: 1.8, 11: 1.6, 77: 1.4, 39: 1.4, 64: 1.5, 3: 1.2, 43: 1.1, // sanayi
+  70: 1.8, 80: 1.6, 68: 1.3, 78: 1.6, 71: 1.1, 23: 1.4, 44: 1.2,                                            // sanayi
+  61: 1.6, 28: 1.8, 52: 1.4, 53: 1.3, 55: 1.2,                                                               // fındık, çay, gıda
+  47: 1.6, 73: 1.6, 79: 1.8, 76: 1.3, 30: 1.2, 63: 1.1, 65: 0.9,                                             // sınır ticareti
+  4: 0.6, 49: 0.6, 13: 0.6, 12: 0.7, 62: 0.6, 75: 0.6, 36: 0.7, 69: 0.6, 29: 0.7, 57: 0.7, 18: 0.8, 66: 0.7, 40: 0.8, 50: 0.9, 37: 0.9,
+};
+const ihrAgirlik = (i) => i.nufus * IHRACAT_KATSAYI[i.bolge] * (IHRACAT_IL_KATSAYI[i.plaka] || 1);
 const kalanIhr = il.filter((i) => !(i.plaka in K.ihracatEkim2025));
-const kalanIhrAgirlik = kalanIhr.reduce((a, i) => a + i.nufus * IHRACAT_KATSAYI[i.bolge], 0);
+const kalanIhrAgirlik = kalanIhr.reduce((a, i) => a + ihrAgirlik(i), 0);
 il.forEach((i) => {
   if (i.plaka in K.ihracatEkim2025) { i.ihracat = K.ihracatEkim2025[i.plaka]; i.ihracatResmi = true; }
-  else { i.ihracat = (K.ihracatEkim2025Diger * i.nufus * IHRACAT_KATSAYI[i.bolge]) / kalanIhrAgirlik; i.ihracatResmi = false; }
+  else { i.ihracat = (K.ihracatEkim2025Diger * ihrAgirlik(i)) / kalanIhrAgirlik; i.ihracatResmi = false; }
   i.ihracatPayi = (i.ihracat / K.ihracatEkim2025Toplam) * 100;
 });
 
