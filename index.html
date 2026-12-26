@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trendyol KDS · öğrenci projesi | Muhammet Bağcı</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Karar destek sistemi dersi için hazırlanmış öğrenci projesi. Trendyol ile resmî bağlantısı yoktur.">
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <style>.demo-not{background:#fff4ea;border-bottom:1px solid #f6c9a0;color:#4a2a0c;font-size:13px;line-height:1.45;padding:9px 20px}.demo-not a{color:#a84000}@media(max-width:860px){.uygulama{background:var(--zemin)}}</style>
+</head>
+<body>
+<div class="demo-not"><b>Öğrenci projesi.</b> Trendyol ile resmî bağlantısı yoktur. İl verilerinin çoğu tahmindir, model gerçek satış verisiyle sınanmamıştır. Tarih 26 Aralık 2026’da sabittir. Hazırlayan: <a href="https://linkedin.com/in/muhammet-bagci" target="_blank" rel="noopener">Muhammet Bağcı</a>, Dokuz Eylül Üniversitesi YBS, 2026</div>
+<div class="uygulama">
+  <!-- ================= YAN MENÜ ================= -->
+  <aside class="yan-menu">
+    <div class="marka">
+      <img src="img/logo.svg" alt="" width="34" height="34" style="border-radius:10px">
+      <div>Trendyol KDS<small>Öğrenci projesi demosu</small></div>
+    </div>
+    <button class="menu-ogesi aktif" data-bolum="ozet">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      Genel Bakış
+    </button>
+    <div class="menu-baslik">Karar soruları</div>
+    <button class="menu-ogesi" data-bolum="butce">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      Reklam Bütçesi<span class="soru">S1</span>
+    </button>
+    <button class="menu-ogesi" data-bolum="kampanya">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      Kampanya &amp; Ödeme<span class="soru">S2</span>
+    </button>
+    <button class="menu-ogesi" data-bolum="lojistik">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+      Lojistik &amp; Gel-Al<span class="soru">S3</span>
+    </button>
+    <button class="menu-ogesi" data-bolum="satici">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l1-5h16l1 5M3 9h18v11H3zM9 20v-6h6v6"/></svg>
+      Satıcı &amp; Komisyon<span class="soru">S4</span>
+    </button>
+
+    <div class="menu-baslik">Karar destek</div>
+    <button class="menu-ogesi" data-bolum="senaryolar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/><path d="M16 8h4v4"/></svg>
+      Senaryo Karşılaştırma
+    </button>
+
+    <div class="yan-alt">
+      <div class="kullanici"><div class="avatar" id="avatar">?</div><div><b id="kAd">...</b><span id="kRol"></span></div></div>
+      <button class="menu-ogesi" id="kaynakBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+        Veri kaynakları
+      </button>
+      <button id="cikisBtn" hidden></button>
+    </div>
+  </aside>
+
+  <main class="icerik">
+    <!-- ================= GENEL BAKIŞ ================= -->
+    <section class="bolum aktif" id="ozet">
+      <div class="ust-bar"><div>
+        <h1>Genel Bakış</h1>
+        <p>Trendyol Türkiye pazarı · 4 karar sorusu · resmi veriler (ETBİS, BKM, TÜİK) ve 6 / 12 aylık what-if analizi</p>
+      </div></div>
+      <div class="izgara k4" id="ozetKpi"></div>
+      <div class="izgara k32">
+        <div class="kart"><h3>Türkiye e-ticaret hacmi</h3><p class="kart-alt">Milyar ₺ · ETBİS · son yıl turuncu</p><div class="grafik-kutu"><canvas id="gYillik"></canvas></div></div>
+        <div class="kart"><h3>Bölgelere göre pazar payı</h3><p class="kart-alt">E-ticaret hacmindeki pay (%) · etikette yıllık büyüme</p><div class="grafik-kutu"><canvas id="gBolge"></canvas></div></div>
+      </div>
+      <div class="izgara k2">
+        <div class="kart"><h3>Aylara göre talep</h3><p class="kart-alt">1,00 = ortalama ay · BKM × ETBİS</p><div class="grafik-kutu"><canvas id="gOzetMevsim"></canvas></div></div>
+        <div class="kart"><h3>Ödeme yöntemleri</h3><p class="kart-alt">% · ETBİS 2025</p><div class="grafik-kutu"><canvas id="gOzetOdeme"></canvas></div></div>
+      </div>
+      <h3 class="ara-baslik">4 karar sorusu · öne çıkan veriler</h3>
+      <div class="izgara k4" id="ozetSorular"></div>
+
+      <div class="izgara k32">
+        <div class="kart"><h3>E-ticaret hacmi tahmini: 3 piyasa durumu</h3><p class="kart-alt" id="pazarTahminAlt">Milyar ₺ / ay</p><div class="grafik-kutu"><canvas id="gPazarTahmin"></canvas></div></div>
+        <div class="kart"><h3>12 ayda toplam hacim</h3><p class="kart-alt">Trilyon ₺ · açık renk: ilk 6 ay · koyu renk: 12 ayın toplamı</p><div class="grafik-kutu"><canvas id="gPazarToplam"></canvas></div></div>
+      </div>
+      <h3 class="ara-baslik">What-if analizi · varsayılan değerler</h3>
+      <div class="izgara k4" id="ozetWi"></div>
+    </section>
+
+    <!-- ================= S1 BÜTÇE ================= -->
+    <section class="bolum" id="butce">
+      <div class="ust-bar"><div><h1>Reklam Bütçesi</h1><p>Büyükşehirler ile Anadolu illerinin pazar büyüklüğü, büyümesi ve potansiyeli</p></div></div>
+      <div class="soru-kutu"><span class="no">S1</span><p>İstanbul, Ankara ve İzmir gibi büyükşehirler ile yükselişteki Anadolu illerine reklam bütçesi hangi oranlarda dağıtılmalı?</p></div>
+      <div class="izgara k3" id="butceKpi"></div>
+      <div class="kart">
+        <div class="kart-ust"><div><h3 id="pazarHaritaBaslik">İllere göre yıllık büyüme</h3><p class="kart-alt">Koyu renk = daha yüksek değer. Bir ile tıklayın.</p></div>
+          <div class="secici" id="pazarSecici"><button class="aktif" data-olcu="buyume_orani">Büyüme</button><button data-olcu="kisi_basi_tl">Kişi başı harcama</button><button data-olcu="pazar_payi">Satış payı</button></div></div>
+        <div class="harita-duzen"><div><svg class="harita" id="butceHarita" role="img" aria-label="İl haritası"></svg><div class="lejant" id="butceLejant"></div></div>
+          <div class="il-kart" id="butceIl"><div class="bos">Haritadan bir il seçin</div></div>
+        </div>
+      </div>
+      <div class="izgara k2">
+        <div class="kart"><h3>Bölgelere göre satış payı ve nüfus payı</h3><p class="kart-alt">% · nüfus payı satış payından büyükse bölgede henüz kullanılmayan talep var</p><div class="grafik-kutu yuksek"><canvas id="gPazarBolge"></canvas></div></div>
+        <div class="kart"><h3>En hızlı büyüyen 10 il</h3><p class="kart-alt">Büyükşehirler hariç, satış payı en az %0,5 olan iller · ek hacim = bugünkü hacim × büyüme (gelecek yıl beklenen artış)</p><div class="tablo-kap"><table id="butceTablo"></table></div></div>
+      </div>
+      <div class="izgara k2">
+        <div class="kart"><h3>Bölgelere göre harcama ve büyüme</h3><p class="kart-alt">2025 · kişi başına düşen yıllık e-ticaret harcaması ve hacmin yıllık büyümesi · harcamaya göre sıralı</p>
+          <div class="ikili-grafik">
+            <div><h4>Kişi başı harcama</h4><div class="grafik-kutu yuksek"><canvas id="gPazarHarcama"></canvas></div></div>
+            <div><h4>Yıllık büyüme</h4><div class="grafik-kutu yuksek"><canvas id="gPazarBuyume"></canvas></div></div>
+          </div></div>
+        <div class="kart"><h3>Satış payı mı, nüfus payı mı?</h3><p class="kart-alt">İç halka: nüfus payı · dış halka: e-ticaret satış payı · büyükşehirler nüfusa göre daha çok alışveriş yapıyor</p><div class="grafik-kutu yuksek"><canvas id="gPazarHalka"></canvas></div></div>
+      </div>
+      <div id="kb-S1" class="kb-bolum"></div>
+    </section>
+
+    <!-- ================= S2 KAMPANYA ================= -->
+    <section class="bolum" id="kampanya">
+      <div class="ust-bar"><div><h1>Kampanya &amp; Ödeme</h1><p>Aylara göre e-ticaret talebi, özel dönemler ve ödeme alışkanlıkları</p></div></div>
+      <div class="soru-kutu"><span class="no">S2</span><p>Efsane Kasım, Ramazan ve sezon geçişlerindeki alışveriş sıklığına göre kampanya takvimi ve ödeme seçenekleri (taksit, alışveriş kredisi, dijital cüzdan) nasıl düzenlenmeli?</p></div>
+      <div class="izgara k3" id="kampanyaKpi"></div>
+      <div class="izgara k32">
+        <div class="kart"><h3>Aylara göre e-ticaret talebi</h3><p class="kart-alt">1,00 = ortalama ay · turuncu = ortalamanın %5'ten fazla üstü (BKM kartlı ödeme endeksi × ETBİS aylık e-ticaret payı)</p><div class="grafik-kutu"><canvas id="gMevsim"></canvas></div></div>
+        <div class="kart"><h3>Ödeme yöntemleri</h3><p class="kart-alt">E-ticaret hacmindeki pay (%) · ETBİS 2025</p><div class="grafik-kutu"><canvas id="gOdeme"></canvas></div></div>
+      </div>
+      <div class="kart"><h3>Önümüzdeki 12 ayın özel dönemleri</h3><p class="kart-alt">Ay talebi: dönemin başladığı ayın talep katsayısı</p><div class="tablo-kap"><table id="kampanyaTablo"></table></div></div>
+      <div class="izgara k2">
+        <div class="kart"><h3>E-ticaretin toplam ticaretteki payı (aylık)</h3><p class="kart-alt">% · ETBİS 2025 · çizgi yükseldikçe insanlar o ay daha çok internetten alışveriş yapıyor</p><div class="grafik-kutu"><canvas id="gKampanyaPay"></canvas></div></div>
+        <div class="kart"><h3>Özel dönemlerin ay talebi</h3><p class="kart-alt">Önümüzdeki 12 aydaki dönemler · dönemin başladığı ayın talep katsayısı (1,00 = ortalama ay)</p><div class="grafik-kutu"><canvas id="gKampanyaDonem"></canvas></div></div>
+      </div>
+      <div id="kb-S2" class="kb-bolum"></div>
+    </section>
+
+    <!-- ================= S3 LOJİSTİK ================= -->
+    <section class="bolum" id="lojistik">
+      <div class="ust-bar"><div><h1>Lojistik &amp; Gel-Al</h1><p>Teslim süresi, kargo maliyeti ve Gel-Al teslimat noktası yoğunluğu</p></div></div>
+      <div class="soru-kutu"><span class="no">S3</span><p>Teslimat sürelerinin uzadığı ve kargo maliyetlerinin arttığı bölgeler hangileri? Trendyol Express ve Gel-Al noktaları hangi illerde yaygınlaştırılmalı?</p></div>
+      <div class="izgara k3" id="lojistikKpi"></div>
+      <div class="kart">
+        <div class="kart-ust"><div><h3 id="lojHaritaBaslik">İllere göre ortalama teslim süresi</h3><p class="kart-alt">Koyu renk = daha yüksek değer. Bir ile tıklayın.</p></div>
+          <div class="secici" id="lojSecici"><button class="aktif" data-olcu="ort_teslim_saat">Teslim süresi</button><button data-olcu="kargo_maliyet_endeksi">Kargo maliyeti</button><button data-olcu="gelal_100bin">Gel-Al yoğunluğu</button></div></div>
+        <div class="harita-duzen"><div><svg class="harita" id="lojHarita" role="img" aria-label="Lojistik haritası"></svg><div class="lejant" id="lojLejant"></div></div>
+          <div class="il-kart" id="lojIl"><div class="bos">Haritadan bir il seçin</div></div>
+        </div>
+      </div>
+      <div class="izgara k2">
+        <div class="kart"><h3>Bölgelere göre teslim süresi</h3><p class="kart-alt">Saat · turuncu = Türkiye ortalamasından (42,2 sa) yavaş · etikette 100 bin kişiye düşen Gel-Al noktası</p><div class="grafik-kutu yuksek"><canvas id="gLojistik"></canvas></div></div>
+        <div class="kart"><h3>Teslimatı en uzun 10 il</h3><p class="kart-alt">Kargo: maliyet endeksi (İstanbul = 100) · Gel-Al: 100 bin kişiye düşen nokta (Türkiye <span id="trYogunluk"></span>) · Dolap: akıllı teslimat dolabı</p><div class="tablo-kap"><table id="lojistikTablo"></table></div></div>
+      </div>
+      <div class="izgara k2">
+        <div class="kart"><h3>Bölgelere göre Gel-Al yoğunluğu</h3><p class="kart-alt">100 bin kişiye düşen Gel-Al noktası · turuncu = Türkiye ortalamasının altında</p><div class="grafik-kutu yuksek"><canvas id="gLojYogunluk"></canvas></div></div>
+        <div class="kart"><h3>Akıllı teslimat dolabı hangi bölgelerde var?</h3><p class="kart-alt">Dolabı olan il / bölgedeki il · dolap: kargoyu 7/24 teslim alınabilen akıllı dolap</p><div class="grafik-kutu yuksek"><canvas id="gLojDolap"></canvas></div></div>
+      </div>
+      <div id="kb-S3" class="kb-bolum"></div>
+    </section>
+
+    <!-- ================= S4 SATICI ================= -->
+    <section class="bolum" id="satici">
+      <div class="ust-bar"><div><h1>Satıcı &amp; Komisyon</h1><p>İllerin üretim gücü (ihracat) ile platformdaki satıcı sayısının karşılaştırması</p></div></div>
+      <div class="soru-kutu"><span class="no">S4</span><p>Üretim potansiyeli yüksek olmasına rağmen platformdaki satıcı sayısı düşük kalan Anadolu illeri hangileri? Hangi bölgelerde komisyon indirimi ve teşvik uygulanmalı?</p></div>
+      <div class="izgara k3" id="saticiKpi"></div>
+      <div class="izgara k32">
+        <div class="kart"><h3>Üretim payı ve satıcı payı</h3><p class="kart-alt">% · üretim payının satıcı payına oranı en yüksek 10 il · etikette oran</p><div class="grafik-kutu yuksek"><canvas id="gSatici"></canvas></div></div>
+        <div class="kart"><h3>Bölgelerin üretim ve satıcı payı</h3><p class="kart-alt">% · üretim payı satıcı payından büyükse bölge platformda az temsil ediliyor</p><div class="grafik-kutu yuksek"><canvas id="gSaticiBolge"></canvas></div></div>
+      </div>
+      <div class="kart"><h3>Üretim gücüne göre satıcısı az iller</h3><p class="kart-alt">Oran = üretim (ihracat) payı ÷ satıcı payı · 1'den büyükse il, üretimine göre platformda az temsil ediliyor · üretim payı %0,5'in altındaki iller hariç</p><div class="tablo-kap"><table id="saticiTablo"></table></div></div>
+      <div class="izgara k2">
+        <div class="kart"><h3>Üretimine göre kaç satıcı eksik?</h3><p class="kart-alt">Eksik = üretim payına denk satıcı sayısı − bugünkü satıcı · üretim payı %0,5 ve üzeri iller</p><div class="grafik-kutu yuksek"><canvas id="gSaticiEksik"></canvas></div></div>
+        <div class="kart"><h3>Eksik satıcılar hangi bölgelerde?</h3><p class="kart-alt">Soldaki illerin bölge toplamı · satıcı sayısı</p><div class="grafik-kutu yuksek"><canvas id="gSaticiEksikBolge"></canvas></div></div>
+      </div>
+      <div id="kb-S4" class="kb-bolum"></div>
+    </section>
+
+    <!-- ================= SENARYO KARŞILAŞTIRMA ================= -->
+    <section class="bolum" id="senaryolar">
+      <div class="ust-bar"><div><h1>Senaryo Karşılaştırma</h1><p>Karar Destek · kaydedilen what-if senaryolarının 6 ay ve 12 ay sonundaki sonuçları yan yana</p></div></div>
+      <div class="secici genis" id="karsSoru"></div>
+      <div class="secici genis" id="karsKapsam" hidden></div>
+      <div class="izgara k3" id="karsKpi"></div>
+      <div class="kart">
+        <div class="kart-ust"><div><h3 id="karsGrafikBaslik"></h3><p class="kart-alt">Gri: 6 ay · turuncu: 12 ay</p></div><button class="btn ikincil kucuk" id="karsGit"></button></div>
+        <div class="secici genis kucuk-secici" id="karsMetrik"></div>
+        <div class="grafik-kutu yuksek"><canvas id="gKars"></canvas></div>
+      </div>
+      <div class="kart" id="karsSeyirKart">
+        <div class="kart-ust"><div><h3 id="karsSeyirBaslik"></h3><p class="kart-alt" id="karsSeyirAlt"></p></div></div>
+        <div class="secici genis kucuk-secici" id="karsSeyirSec"></div>
+        <div class="grafik-kutu"><canvas id="gKarsSeyir"></canvas></div>
+        <div class="izgara k3 seyir-ozet" id="karsSeyirOzet"></div>
+      </div>
+      <div class="kart" id="karsAralikKart">
+        <div class="kart-ust"><div><h3>Belirsizlik: piyasa iyi ya da kötü giderse?</h3><p class="kart-alt" id="karsAralikAlt"></p></div></div>
+        <div class="grafik-kutu"><canvas id="gKarsAralik"></canvas></div>
+      </div>
+      <div class="kart"><h3>Senaryo tablosu</h3><p class="kart-alt">Tüm göstergeler · 6 ay ve 12 ay</p><div class="tablo-kap"><table id="karsTablo"></table></div></div>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="kaynakModal"><div class="kart">
+  <div class="kart-ust"><h3>Veri kaynakları</h3><button class="btn ikincil kucuk" id="kaynakKapat">Kapat</button></div>
+  <p class="kart-alt">Resmi kaynakların il bazında yayımlamadığı değerler, README'de yazılı kurallarla tahmin edilmiştir ve veritabanında <code>veri_turu = 'tahmin'</code> olarak işaretlidir.</p>
+  <ol id="kaynakListe"></ol>
+</div></div>
+<div class="bildirim" id="bildirim"></div>
+
+<script src="js/chart.umd.min.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/harita.js"></script>
+<script src="js/senaryo.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
